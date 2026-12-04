@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#7c4dff">
+<meta name="description" content="FocusBand: IELTS practice, spaced-repetition memory lab and focus tools for students.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="FocusBand">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<script src="config.js"></script>
+<title>FocusBand – IELTS focus without the scroll</title>
+<style>
+:root{--bg:#f4f1ff;--card:rgba(255,255,255,.75);--tx:#1b1740;--mut:#6b6894;--ac:#7c4dff;--ac2:#ff4d9d;--ok:#0a8a64;--bd:rgba(124,77,255,.18);
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d0a1f;--card:rgba(255,255,255,.07);--tx:#f1eeff;--mut:#a29fc9;--bd:rgba(255,255,255,.12)}}
+:root[data-theme="dark"]{--bg:#0d0a1f;--card:rgba(255,255,255,.07);--tx:#f1eeff;--mut:#a29fc9;--bd:rgba(255,255,255,.12)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh;overflow-x:hidden}
+.blob{position:fixed;width:46vmax;height:46vmax;border-radius:50%;filter:blur(70px);opacity:.35;z-index:0;animation:float 14s ease-in-out infinite alternate;pointer-events:none}
+.b1{background:var(--ac);top:-15vmax;left:-12vmax}.b2{background:var(--ac2);bottom:-18vmax;right:-14vmax;animation-delay:-6s}
+@keyframes float{to{transform:translate(8vmax,6vmax) scale(1.2) rotate(40deg)}}
+main{position:relative;z-index:1;max-width:760px;margin:0 auto;padding:18px 16px 96px}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
+.logo{font-weight:900;font-size:1.35rem;letter-spacing:-.5px;background:linear-gradient(90deg,var(--ac),var(--ac2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.pill{background:var(--card);border:1px solid var(--bd);border-radius:99px;padding:6px 12px;font-size:.82rem;font-weight:700;backdrop-filter:blur(10px)}
+.hero{animation:rise .7s both}
+.hero h1{font-size:clamp(1.7rem,6vw,2.5rem);line-height:1.1;letter-spacing:-1px}
+.hero p{color:var(--mut);margin:8px 0 14px}
+@keyframes rise{from{opacity:0;transform:translateY(22px)}}
+.xp{height:10px;border-radius:9px;background:var(--bd);overflow:hidden;margin-bottom:16px}
+.xp i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--ac),var(--ac2));transition:width .8s cubic-bezier(.2,1.2,.3,1)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:22px;padding:18px;backdrop-filter:blur(14px);animation:rise .6s both;margin-bottom:14px}
+h2{font-size:1.1rem;margin-bottom:4px}.sub{color:var(--mut);font-size:.88rem;margin-bottom:12px}
+section{display:none}section.on{display:block}
+nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:5;display:flex;gap:4px;background:var(--card);border:1px solid var(--bd);backdrop-filter:blur(18px);border-radius:99px;padding:6px;max-width:calc(100% - 20px);overflow-x:auto;scrollbar-width:none}
+nav button{min-height:44px;border:0;background:none;color:var(--mut);font:inherit;font-weight:700;font-size:.76rem;padding:10px 9px;border-radius:99px;cursor:pointer;transition:.25s}
+nav button.on{background:linear-gradient(90deg,var(--ac),var(--ac2));color:#fff;transform:scale(1.06)}
+.btn{border:0;font:inherit;font-weight:800;padding:12px 20px;border-radius:14px;cursor:pointer;color:#fff;background:linear-gradient(90deg,var(--ac),var(--ac2));transition:transform .15s}
+.btn:active{transform:scale(.94)}.btn.g{background:var(--card);color:var(--tx);border:1px solid var(--bd)}.btn.ok{background:#0a8a64}.btn.bad{background:#d93a40}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.ring{position:relative;width:240px;height:240px;margin:6px auto 16px}
+.ring svg{transform:rotate(-90deg);width:100%;height:100%}
+.ring circle{fill:none;stroke-width:12;stroke-linecap:round}
+.ring .t{stroke:var(--bd)}.ring .p{stroke:url(#gr);stroke-dasharray:691;stroke-dashoffset:0;transition:stroke-dashoffset 1s linear}
+.ring .c{position:absolute;inset:0;display:grid;place-items:center;text-align:center;font-size:3rem;font-weight:900;font-variant-numeric:tabular-nums}
+.ring.run{animation:pulse 2.4s ease-in-out infinite}
+@keyframes pulse{50%{filter:drop-shadow(0 0 18px var(--ac))}}
+.chip{min-height:44px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font:inherit;font-weight:700;font-size:.85rem;padding:9px 14px;border-radius:99px;cursor:pointer}
+.chip.on{background:var(--ac);color:#fff;border-color:transparent}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px;text-align:center}
+.stats b{display:block;font-size:1.6rem}.stats span{font-size:.75rem;color:var(--mut)}
+.task{display:flex;align-items:center;gap:12px;padding:12px;border-radius:14px;border:1px solid var(--bd);margin-top:8px;cursor:pointer;transition:.25s}
+.task.done{opacity:.55;text-decoration:line-through;background:rgba(18,184,136,.12)}
+.task .k{width:24px;height:24px;border-radius:8px;border:2px solid var(--ac);display:grid;place-items:center;font-size:.85rem;color:#fff;flex:none}
+.task.done .k{background:var(--ok);border-color:var(--ok)}
+.task em{margin-left:auto;font-style:normal;color:var(--mut);font-size:.8rem}
+.big{font-size:1.2rem;font-weight:700;line-height:1.4;min-height:84px;animation:rise .4s both}
+.tip{padding:12px 0;border-top:1px solid var(--bd);display:flex;gap:12px;align-items:flex-start;font-size:.92rem}
+.tip span{font-size:1.4rem}
+.pop{position:fixed;pointer-events:none;z-index:20;font-size:1.5rem;animation:pop 1.1s ease-out forwards}
+@keyframes pop{to{transform:translate(var(--x),var(--y)) rotate(var(--r));opacity:0}}
+#join{position:fixed;inset:0;z-index:30;background:var(--bg);display:grid;place-items:center;padding:24px;text-align:center}
+#join.off{display:none}
+#join input{font:inherit;font-size:1.1rem;padding:14px;border-radius:14px;border:2px solid var(--ac);background:var(--card);color:var(--tx);width:100%;max-width:300px;text-align:center;margin:14px 0}
+.bars{display:flex;gap:8px;align-items:flex-end;height:90px;margin-top:8px}
+.bars div{flex:1;background:linear-gradient(var(--ac2),var(--ac));border-radius:8px 8px 3px 3px;min-height:4px;transition:height .8s;position:relative}
+.bars small{position:absolute;bottom:-18px;left:0;right:0;text-align:center;font-size:.65rem;color:var(--mut)}
+#chat{max-height:46vh;min-height:140px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin:12px 0;padding:4px}
+.bub{padding:10px 14px;border-radius:16px;max-width:88%;font-size:.92rem;line-height:1.45;white-space:pre-wrap;animation:rise .35s both}
+.bub.ai{background:var(--bd);align-self:flex-start;border-bottom-left-radius:4px}
+.bub.me{background:linear-gradient(90deg,var(--ac),var(--ac2));color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
+#ci{width:100%;font:inherit;padding:12px;border-radius:14px;border:1px solid var(--bd);background:var(--card);color:var(--tx);resize:vertical;margin-bottom:8px}
+#lk{position:fixed;inset:0;z-index:25;background:radial-gradient(circle at 30% 20%,var(--ac),#1b0f4a 70%);color:#fff;display:none;place-items:center;text-align:center;padding:24px}#lk.on{display:grid}
+#lk .btn.g{background:rgba(255,255,255,.18);color:#fff;border-color:transparent}#lk p{font-size:1rem}
+.ti{font:inherit;padding:8px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx)}
+.opt{display:block;width:100%;text-align:left;margin:6px 0;padding:12px 14px;border-radius:12px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font:inherit;cursor:pointer;min-height:44px}
+.opt.ok{background:#0a8a64;color:#fff;border-color:transparent}.opt.no{background:#d93a40;color:#fff;border-color:transparent}
+.fb{margin-top:8px;padding:10px 12px;border-radius:12px;background:var(--bd);font-size:.9rem;line-height:1.5}
+.pass{line-height:1.6;font-size:.95rem;white-space:pre-line}
+.ta{width:100%;min-height:150px;font:inherit;padding:12px;border-radius:14px;border:1px solid var(--bd);background:var(--card);color:var(--tx);resize:vertical}
+.opt.sel{outline:3px solid var(--ac);background:var(--bd)}
+.mbar{position:sticky;top:calc(6px + env(safe-area-inset-top,0px));z-index:4;padding:12px 16px}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--ac2);outline-offset:2px}
+.skip{background:none;border:0;color:var(--mut);text-decoration:underline;font:inherit;margin-top:12px;cursor:pointer;min-height:44px}
+:root{--ac3:#ffb347}
+body{font-family:ui-rounded,"SF Pro Rounded","Nunito","Segoe UI",system-ui,-apple-system,sans-serif}
+.b3{background:var(--ac3);top:38vh;left:55vw;width:30vmax;height:30vmax;opacity:.2;animation-delay:-3s}
+.logo{background:linear-gradient(90deg,var(--ac),var(--ac2),var(--ac3),var(--ac));background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:flow 7s linear infinite}
+@keyframes flow{to{background-position:300% 0}}
+.hero h1{font-size:clamp(1.9rem,7vw,2.8rem);font-weight:900;letter-spacing:-1.5px}
+.card{box-shadow:0 18px 40px -28px var(--ac);transition:transform .25s,box-shadow .25s}
+@media (hover:hover){.card:hover{transform:translateY(-3px);box-shadow:0 20px 44px -22px var(--ac2)}}
+section.on{animation:sec .5s cubic-bezier(.2,.9,.3,1)}
+@keyframes sec{from{opacity:0;transform:translateY(16px) scale(.98)}}
+section>.card:nth-child(2),#lbody>.card:nth-child(2){animation-delay:.06s}
+section>.card:nth-child(3),#lbody>.card:nth-child(3){animation-delay:.12s}
+section>.card:nth-child(n+4),#lbody>.card:nth-child(n+4){animation-delay:.18s}
+.btn{box-shadow:0 10px 22px -12px var(--ac2);transition:transform .15s,filter .2s}
+.btn:hover{filter:brightness(1.08)}.btn:active{transform:scale(.93)}
+.chip{transition:background .2s,transform .2s}.chip:active{transform:scale(.94)}.chip.on{animation:pop .35s}
+@keyframes pop{0%{transform:scale(.88)}60%{transform:scale(1.08)}100%{transform:scale(1)}}
+@keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.opt{transition:transform .15s,background .2s}.opt:active{transform:scale(.98)}.opt.ok{animation:pop .45s}.opt.no{animation:shake .4s}
+.fb{animation:rise .35s both}
+.xp i{background:linear-gradient(90deg,var(--ac),var(--ac2),var(--ac3),var(--ac2),var(--ac));background-size:200% 100%;animation:flow2 2.4s linear infinite}
+@keyframes flow2{to{background-position:-200% 0}}
+.task{transition:transform .2s,background .3s,opacity .3s}.task:active{transform:scale(.98)}.task.done .k{animation:pop .4s}
+nav{box-shadow:0 14px 40px -16px #000}
+nav button{display:flex;align-items:center;justify-content:center;padding:10px 11px}
+nav button .ic{font-size:1.1rem;line-height:1}
+nav button .lb{max-width:0;opacity:0;overflow:hidden;white-space:nowrap;transition:max-width .4s cubic-bezier(.2,.9,.3,1),opacity .25s,margin .3s}
+nav button.on .lb{max-width:70px;opacity:1;margin-left:6px}
+#toast{position:fixed;top:calc(14px + env(safe-area-inset-top,0px));left:50%;transform:translate(-50%,-160%);z-index:40;max-width:92vw;text-align:center;background:linear-gradient(90deg,var(--ac),var(--ac2));color:#fff;padding:12px 18px;border-radius:99px;font-weight:800;transition:transform .5s cubic-bezier(.2,1.4,.3,1);pointer-events:none}
+#toast.on{transform:translate(-50%,0)}
+.bub.typing{color:transparent;position:relative;min-width:68px;min-height:38px}
+.bub.typing::after{content:"";position:absolute;left:18px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:var(--mut);box-shadow:16px 0 var(--mut),32px 0 var(--mut);animation:dots 1s infinite}
+@keyframes dots{50%{opacity:.25;transform:translateY(-3px)}}
+.nxt{display:flex;gap:14px;align-items:center}.nxt .em{font-size:2.2rem;animation:bob 2.6s ease-in-out infinite}.nxt .tx{flex:1;font-weight:700;line-height:1.35}
+@keyframes bob{50%{transform:translateY(-6px) rotate(-8deg)}}
+#lk.on{animation:fade .35s}@keyframes fade{from{opacity:0}}
+nav button{position:relative}
+.bd{position:absolute;top:1px;right:1px;min-width:16px;height:16px;border-radius:9px;background:#d93a40;color:#fff;font-size:.65rem;font-weight:800;display:grid;place-items:center;padding:0 4px;animation:pop .4s}
+#memx>.card:nth-child(2){animation-delay:.06s}#memx>.card:nth-child(3){animation-delay:.12s}#memx>.card:nth-child(n+4){animation-delay:.18s}
+.okglow{animation:pop .45s;box-shadow:0 0 0 3px #0a8a64!important}.hardglow{animation:pop .45s;box-shadow:0 0 0 3px #e08a00!important}.badglow{animation:shake .4s;box-shadow:0 0 0 3px #d93a40!important}
+@keyframes draw{to{stroke-dashoffset:0}}
+details.card summary{cursor:pointer;list-style:none;min-height:32px}details.card summary::-webkit-details-marker{display:none}
+.wrow{padding:10px 0;border-top:1px solid var(--bd)}.wrow .dots{letter-spacing:2px;color:var(--ac);font-size:.8rem}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div id="toast" role="status"></div>
+
+<div id="join"><div class="card" style="max-width:380px">
+<div style="font-size:3rem">🎧</div>
+<h1 class="logo" style="font-size:2rem">FocusBand</h1>
+<p class="sub" style="margin-top:8px">Beat the scroll. Build the habit. Hit your IELTS band.</p>
+<div class="row" id="jl" style="margin-top:14px"></div>
+<input id="nm" placeholder="Your name or nickname" maxlength="18">
+<button class="btn" style="width:100%" onclick="joinNow()">Join the challenge 🚀</button>
+<button class="skip" onclick="guest()">Continue as guest</button>
+</div></div>
+
+<main>
+<header><div class="logo">FocusBand</div>
+<div class="row"><span class="pill" id="lvl">Lv 1</span><span class="pill" id="evp" style="display:none">🌙 Wind-down</span><span class="pill" id="streak">🔥 0</span><button class="pill" id="lgb" aria-label="Language" style="border:1px solid var(--bd);cursor:pointer;color:var(--tx)" onclick="cycLang()">EN</button><button class="pill" aria-label="Theme" style="border:1px solid var(--bd);cursor:pointer;color:var(--tx)" onclick="theme()">🌓</button></div></header>
+<div class="hero"><h1 id="hi">Hey there 👋</h1><p>Every minute you don’t scroll is a minute closer to Band 7+.</p></div>
+<div class="xp"><i id="xpb"></i></div>
+
+<section id="s-focus" class="on">
+<div class="card nxt" id="nxt"></div>
+<div class="card"><h2>Deep focus timer</h2><p class="sub">Phone away. One skill. One goal.</p>
+<div class="row" style="margin-bottom:8px" id="durs"></div>
+<div class="ring" id="ring" role="timer" aria-label="Focus timer"><svg viewBox="0 0 240 240"><defs><linearGradient id="gr"><stop offset="0" stop-color="#7c4dff"/><stop offset="1" stop-color="#ff4d9d"/></linearGradient></defs><circle class="t" cx="120" cy="120" r="110"/><circle class="p" id="pr" cx="120" cy="120" r="110"/></svg><div class="c"><div><div id="tm">25:00</div><div style="font-size:.8rem;color:var(--mut);font-weight:600" id="st">ready when you are</div></div></div></div>
+<div class="row"><button class="btn" id="go" onclick="toggle()">Start focus</button><button class="btn g" onclick="resetT()">Reset</button></div>
+<div class="stats"><div><b id="n-sess">0</b><span>sessions</span></div><div><b id="n-min">0</b><span>focus min</span></div><div><b id="n-sav">0</b><span>scroll min saved</span></div></div></div>
+<div class="card"><h2>This week</h2><div class="bars" id="bars" style="margin-bottom:20px"></div></div>
+</section>
+
+<section id="s-shield">
+<div class="card"><h2>🛡️ Urge shield</h2><p class="sub">Feel the pull to open an app? Pick it, then choose honestly.</p>
+<div class="row" id="apps" style="margin-bottom:14px"></div>
+<div class="row"><button class="btn ok" onclick="urge(true,event)">I resisted 💪</button><button class="btn bad" onclick="urge(false,event)">I scrolled 😬</button></div>
+<div class="stats"><div><b id="n-res">0</b><span>resisted</span></div><div><b id="n-sl">0</b><span>slipped</span></div><div><b id="n-combo">0</b><span>combo</span></div></div>
+<p class="sub" id="msg" style="margin-top:12px;text-align:center"></p></div>
+<div class="card"><h2>Anti-scroll rules that work</h2>
+<div class="tip"><span>📵</span><div><b>Phone in another room</b><br>Just seeing it lowers focus. Distance beats willpower.</div></div>
+<div class="tip"><span>🩶</span><div><b>Grayscale mode</b><br>Colorless apps are boring apps. Turn it on for study hours.</div></div>
+<div class="tip"><span>⏳</span><div><b>App timers</b><br>Set 20 min per day for TikTok, Instagram and Telegram.</div></div>
+<div class="tip"><span>🔕</span><div><b>Mute groups</b><br>Check Telegram only at set times: after each session.</div></div>
+<div class="tip"><span>🎁</span><div><b>Earn your scroll</b><br>2 sessions done = 10 guilt-free minutes.</div></div></div>
+</section>
+
+<section id="s-plan">
+<div class="card"><h2>📅 Today’s IELTS plan</h2><p class="sub">Tap to complete. Resets every day.</p>
+<div class="xp" style="margin:0 0 6px"><i id="pb"></i></div><div id="tasks"></div></div>
+</section>
+
+<section id="s-lock">
+<div class="card"><h2>🔒 Study windows</h2><p class="sub">During a window, a lock screen pauses your day until you prove you studied. Tap the mode to change strictness: Tap, Quiz or AI proof.</p>
+<div id="wins"></div>
+<div class="row" style="margin-top:12px"><button class="btn g" onclick="testLock()">Try a 2 min preview lock</button></div>
+<p class="sub" style="margin-top:10px">Honor system: a web page can’t close other apps, so also switch on iPhone Screen Time or a Focus mode for these hours.</p>
+<div class="stats"><div><b id="n-off">0</b><span>min off the feed</span></div><div><b id="n-wc">0</b><span>windows done</span></div><div><b id="n-st2">0</b><span>day streak</span></div></div></div>
+<div class="card"><h2>🌙 Evening mode</h2><p class="sub">From this time until 6 AM: phone away, sleep locks in what you learned.</p>
+<div class="row"><button class="chip" id="evb" onclick="togEve()">Off</button><input class="ti" type="time" id="evt"></div></div>
+<div class="card"><h2>🏆 Challenges</h2><p class="sub">Personal goals. No leaderboards, no guilt.</p><div id="chs"></div></div>
+<div style="text-align:center"><button class="skip" onclick="resetAll()">Reset all my data</button></div>
+</section>
+<section id="s-learn"><div class="card"><h2>📖 IELTS practice</h2><p class="sub">Pick a skill. Wrong answers are explained and saved in your notebook.</p><div class="row" id="lt"></div></div><div id="lbody"></div></section>
+<section id="s-memory"><div id="memx"></div></section>
+<section id="s-boost">
+<div class="card"><h2>🗣️ Speaking spark</h2><p class="sub">Replace a scroll with 2 minutes of speaking. Record yourself on voice notes.</p>
+<div class="big" id="q"></div><div class="row"><button class="btn" onclick="nextQ()">New topic ✨</button><button class="btn g" onclick="done2(event)">I spoke! +15 XP</button></div></div>
+<div class="card"><h2>📚 Word of the moment</h2><p class="sub">Use it in a sentence today.</p>
+<div class="big" id="w"></div><button class="btn" onclick="nextW()">Next word</button></div>
+</section>
+<section id="s-coach">
+<div class="card"><h2>🤖 AI coach</h2><p class="sub">Your personal IELTS and focus coach, ready 24/7.</p>
+<div class="row" id="modes"></div>
+<div class="row" id="qp" style="margin-top:8px"></div>
+<div id="chat" aria-live="polite"></div>
+<textarea id="ci" rows="3" placeholder="Ask anything…"></textarea>
+<button class="btn" style="width:100%" onclick="sendMsg()">Send ✨</button></div>
+</section>
+</main>
+
+<div id="lk" role="dialog" aria-modal="true" aria-labelledby="lkn"><div style="max-width:380px;width:100%"><div style="font-size:3rem">🔒</div><h1 id="lkn" style="margin:6px 0"></h1><div id="lkt" style="font-size:3.2rem;font-weight:900;font-variant-numeric:tabular-nums"></div><p style="opacity:.85;margin:6px 0 16px">Phone down for a bit. Study first, then tell us you did it.</p><div id="lkb"></div><p id="lkm" aria-live="polite" style="margin-top:12px;min-height:22px"></p></div></div>
+<nav id="nav"></nav>
+
+<script>
+var APPS=["TikTok","Instagram","Telegram","YouTube","Other"];
+var TASKS=[["🎧","Listening practice","30 min"],["📖","Reading passage","20 min"],["✍️","Writing task","40 min"],["🗣️","Speaking recording","10 min"],["🧠","Review 10 words","10 min"]];
+var QS=["Describe a place where you feel calm. Say where it is, what it looks like and why it matters to you.","Talk about a time you learned something new quickly.","Describe a person who inspires you and explain why.","Describe a habit you want to change and how you will do it.","Talk about a useful app (not social media) and how you use it.","Describe a goal you want to reach this year."];
+var WS=["mitigate: to make something less severe","resilient: able to recover quickly","distraction: something that pulls attention away","consistent: always acting in the same way","thrive: to grow and succeed strongly","elaborate: to explain in more detail","sustainable: able to continue over time","prioritise: to treat as most important"];
+var S={name:"",xp:0,sess:0,min:0,res:0,sl:0,combo:0,days:{},plan:{},planDay:"",last:"",streak:0,app:"TikTok",dur:25,win:[{n:"Morning reading",s:"07:00",e:"08:00",m:"soft"},{n:"Listening block",s:"16:00",e:"17:00",m:"quiz"},{n:"Writing block",s:"19:00",e:"20:00",m:"proof"}],wdone:{},grace:{},wcount:0,off:0,eve:false,evs:"22:00"};
+function load(){try{var r=localStorage.getItem("fb1");if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}}
+function save(){try{localStorage.setItem("fb1",JSON.stringify(S))}catch(e){}}
+function $(i){return document.getElementById(i)}
+function ld(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}function today(){return ld(new Date())}
+function addXP(n,ev){var lv0=Math.floor(S.xp/100);S.xp+=n;save();render();if(Math.floor(S.xp/100)>lv0)levelUp();else if(ev)burst(ev,n>=30?"🎉":"⭐")}
+function burst(ev,em){var x=ev&&ev.clientX||innerWidth/2,y=ev&&ev.clientY||innerHeight/2;
+for(var i=0;i<10;i++){var p=document.createElement("div");p.className="pop";p.textContent=em;p.style.left=x+"px";p.style.top=y+"px";
+p.style.setProperty("--x",(Math.random()*240-120)+"px");p.style.setProperty("--y",(Math.random()*-220-20)+"px");p.style.setProperty("--r",(Math.random()*360)+"deg");
+document.body.appendChild(p);setTimeout(function(q){q.remove()}.bind(null,p),1200)}}
+function render(){try{nextStep();badge()}catch(e){}
+$("hi").textContent=greet();
+var lv=Math.floor(S.xp/100)+1;$("lvl").textContent="Lv "+lv;$("xpb").style.width=(S.xp%100)+"%";$("streak").textContent="🔥 "+S.streak;
+setNum("n-sess",S.sess);setNum("n-min",S.min);setNum("n-sav",S.res*10);
+setNum("n-res",S.res);setNum("n-sl",S.sl);setNum("n-combo",S.combo);
+setNum("n-off",S.off);setNum("n-wc",S.wcount);setNum("n-st2",S.streak);
+var CH=[["🔥 7-day streak",Math.min(S.streak,7),7],["🔒 30 study windows",Math.min(S.wcount,30),30],["🛡️ Resist 50 urges",Math.min(S.res,50),50]];
+$("chs").innerHTML=CH.map(function(r){return '<div class="task" style="cursor:default;display:block"><b>'+r[0]+'</b><em style="float:right">'+r[1]+"/"+r[2]+'</em><div class="xp" style="margin:8px 0 0"><i style="width:'+(r[1]/r[2]*100)+'%"></i></div></div>'}).join("");
+var b=$("bars");b.innerHTML="";var mx=1,ds=[];
+for(var i=6;i>=0;i--){var d=new Date(Date.now()-i*864e5);var k=ld(d);ds.push([k,S.days[k]||0,d.toLocaleDateString(LANG,{weekday:"short"}).slice(0,2)]);mx=Math.max(mx,S.days[k]||0)}
+ds.forEach(function(r){var e=document.createElement("div");e.style.height=Math.max(4,r[1]/mx*90)+"px";e.innerHTML="<small>"+r[2]+"</small>";b.appendChild(e)});
+var done=0;TASKS.forEach(function(t,i){if(S.plan[i])done++});$("pb").style.width=(done/TASKS.length*100)+"%";
+}
+function touchStreak(){var t=today();if(S.last===t)return;var y=ld(new Date(Date.now()-864e5));S.streak=(S.last===y)?S.streak+1:1;S.last=t}
+/* nav */
+var NB={};var TABS=[["focus","⏱️ Focus"],["shield","🛡️ Shield"],["plan","📅 Plan"],["learn","📖 Learn"],["lock","🔒 Lock"],["memory","🧠 Memory"],["coach","🤖 AI"]];
+TABS.forEach(function(t,i){var b=document.createElement("button");var sp=t[1].indexOf(" ");b.innerHTML='<span class="ic">'+t[1].slice(0,sp)+'</span><span class="lb">'+t[1].slice(sp+1)+'</span>';b.setAttribute("aria-label",t[1].slice(sp+1));if(!i)b.className="on";b.onclick=function(){
+document.querySelectorAll("section").forEach(function(s){s.classList.remove("on")});$("s-"+t[0]).classList.add("on");
+document.querySelectorAll("nav button").forEach(function(x){x.classList.remove("on")});b.className="on";if(t[0]==="memory")renderMem();try{b.scrollIntoView({inline:"center",block:"nearest"})}catch(e){}scrollTo({top:0,behavior:"smooth"})};NB[t[0]]=b;$("nav").appendChild(b)});
+/* timer */
+var tot=25*60,left=tot,iv=null,studying=false;
+function fmt(s){return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")}
+function draw(){$("tm").textContent=fmt(left);$("pr").style.strokeDashoffset=691*(1-left/tot)}
+function setDur(m){if(iv)return;S.dur=m;tot=left=m*60;save();draw();document.querySelectorAll("#durs .chip").forEach(function(c){c.classList.toggle("on",+c.dataset.m===m)})}
+[15,25,45,60].forEach(function(m){var c=document.createElement("button");c.className="chip";c.dataset.m=m;c.textContent=m+" min";c.onclick=function(){setDur(m)};$("durs").appendChild(c)});
+function toggle(){if(iv){clearInterval(iv);iv=null;$("go").textContent="Resume";$("st").textContent="paused, breathe";$("ring").classList.remove("run");return}
+$("go").textContent="Pause";$("st").textContent="in the zone…";$("ring").classList.add("run");
+var endAt=Date.now()+left*1000;iv=setInterval(function(){left=Math.max(0,Math.round((endAt-Date.now())/1000));draw();if(left<=0){clearInterval(iv);iv=null;finish()}},500)}
+function finish(){studying=false;var m=tot/60;S.sess++;if(!(S.days[today()]>0))toast("First session of the day done. Future you says thanks 🙌");S.min+=m;S.days[today()]=(S.days[today()]||0)+m;touchStreak();
+$("go").textContent="Start focus";$("st").textContent="nice one! 🎉";$("ring").classList.remove("run");left=tot;draw();addXP(Math.round(m*1.2),null);burst(null,"🎉");
+try{navigator.vibrate&&navigator.vibrate(200)}catch(e){}}
+function resetT(){studying=false;clearInterval(iv);iv=null;left=tot;draw();$("go").textContent="Start focus";$("st").textContent="ready when you are";$("ring").classList.remove("run")}
+/* shield */
+APPS.forEach(function(a){var c=document.createElement("button");c.className="chip"+(a===S.app?" on":"");c.textContent=a;c.onclick=function(){S.app=a;document.querySelectorAll("#apps .chip").forEach(function(x){x.classList.toggle("on",x===c)})};$("apps").appendChild(c)});
+function urge(ok,ev){if(ok){S.res++;S.combo++;touchStreak();$("msg").textContent="Yes! "+S.app+" lost this round. Combo x"+S.combo+" 🔥";capXP("res",10,10,ev)}
+else{S.sl++;S.combo=0;$("msg").textContent="It happens. Close "+S.app+", take 3 slow breaths, then give yourself 15 minutes of focus.";save();render()}}
+/* plan */
+function drawTasks(){var t=$("tasks");t.innerHTML="";TASKS.forEach(function(r,i){var d=document.createElement("div");d.className="task"+(S.plan[i]?" done":"");
+d.innerHTML='<div class="k">'+(S.plan[i]?"✓":"")+"</div><span>"+r[0]+" "+r[1]+"</span><em>"+r[2]+"</em>";
+d.onclick=function(e){if(!S.plan[i]){S.plan[i]=1;touchStreak();S.paid=S.paid||{};if(!S.paid[i]){S.paid[i]=1;addXP(20,e)}else{save();render()}}else{S.plan[i]=0;save();render()}drawTasks()};t.appendChild(d)})}
+/* boost */
+function nextQ(){var q=$("q");q.style.animation="none";void q.offsetWidth;q.style.animation="";q.textContent=QS[Math.floor(Math.random()*QS.length)]}
+function nextW(){var q=$("w");q.style.animation="none";void q.offsetWidth;q.style.animation="";q.textContent=WS[Math.floor(Math.random()*WS.length)]}
+function done2(ev){capXP("spk",15,4,ev)}
+/* AI coach */
+var mode="coach",hist=[],busy=false,smp=null;
+var SYS={coach:"You are FocusBand, a friendly IELTS coach for Gen Z students who struggle with social media distraction. Give short, practical, encouraging replies (max 120 words) in simple English. Help with focus, study plans, motivation and IELTS tips.",writing:"You are an IELTS writing examiner. The student pastes an essay. Reply with: an estimated band (0 to 9), one line each for Task Response, Coherence, Lexical Resource and Grammar, then 3 concrete fixes. Max 200 words, simple English.",speaking:"You are an IELTS speaking examiner. Ask ONE question at a time. After each student answer, give a 1 to 2 sentence tip and a rough band, then ask the next question. If the student says to start, ask the first Part 1 question."};
+var MODES=[["coach","💬 Coach","Ask anything about focus or IELTS…","Hi! Tell me what distracts you most and I’ll build you a plan."],["writing","✍️ Writing check","Paste your Task 2 essay here…","Paste an essay and I’ll estimate your band and give fixes."],["speaking","🎤 Speaking test","Type your spoken answer…",""],["tutor","🧑‍🏫 Tutor","Ask about a mistake…","Tap “Explain with AI” after a wrong answer, or ask me about your mistakes."]];
+MODES.forEach(function(m){var c=document.createElement("button");c.className="chip";c.dataset.m=m[0];c.textContent=m[1];c.onclick=function(){setMode(m[0])};$("modes").appendChild(c)});
+function bub(c,t){var d=document.createElement("div");d.className="bub "+c;d.textContent=t;$("chat").appendChild(d);$("chat").scrollTop=1e9;return d}
+function setMode(m,quiet){if(busy)return;mode=m;hist=[];$("chat").innerHTML="";
+document.querySelectorAll("#modes .chip").forEach(function(c){c.classList.toggle("on",c.dataset.m===m)});
+var o=MODES.filter(function(x){return x[0]===m})[0];$("ci").placeholder=o[2];if(o[3])bub("ai",o[3]);else if(!quiet)ask("Please start the test.",true)}
+async function ask(msg,hid){if(busy)return;busy=true;if(!hid)bub("me",msg);var b=bub("ai","Thinking…");b.classList.add("typing");
+try{if(typeof claude==="undefined"){b.textContent="The AI coach only works when this page is opened inside claude.ai.";busy=false;return}if(!smp)smp=await claude.use("sample");
+if(!smp){b.textContent="The AI coach isn’t available in this view. Open the page while signed in to claude.ai.";busy=false;return}
+var ctx=(mode==="coach"||mode==="tutor")?misSum()+"Student facts: level "+(Math.floor(S.xp/100)+1)+", streak "+S.streak+" days, resisted "+S.res+" urges, slipped "+S.sl+" times, most tempting app: "+S.app+".":"";
+var tr=hist.slice(-8).map(function(h){return(h[0]==="me"?"Student: ":"Coach: ")+h[1]}).join("\n");
+var lg=LANG==="en"?"":(mode==="coach"?"\nWrite your reply in "+LN()+".":"\nWrite explanations and tips in "+LN()+", but keep corrections, examples and exam questions in English.");var p=SYS[mode]+"\n"+ctx+lg+"\n\n"+tr+"\nStudent: "+msg+"\nCoach:";
+var r=await smp(p,{cache:false,onText:function(o){b.textContent=o.text;$("chat").scrollTop=1e9}});
+b.textContent=r.text;hist.push(["me",msg],["ai",r.text]);capXP("ai",5,10,null)}
+catch(e){b.textContent=e&&e.code==="not_granted"?"AI access was declined. Reload and allow it to use the coach.":e&&e.code==="rate_limited"?"Whoa, slow down a little. Try again in a minute.":"Oops, that didn’t work. Try again?"}
+busy=false}
+function sendMsg(){var v=$("ci").value.trim();if(!v)return;$("ci").value="";ask(v)}
+setMode("coach");
+/* study windows */
+var MN={soft:"Tap",quiz:"Quiz",proof:"AI proof"},lkI=-1;
+function pad(n){return String(n).padStart(2,"0")}
+function hm(t){var a=t.split(":");return +a[0]*60+ +a[1]}
+function nowM(){var d=new Date();return d.getHours()*60+d.getMinutes()}
+function wkey(i){return today()+"-"+i}
+function el(t,txt,cls,fn){var e=document.createElement(t);if(txt)e.textContent=txt;if(cls)e.className=cls;if(fn)e.onclick=fn;return e}
+function inW(w,n){var s=hm(w.s),e=hm(w.e);if(s===e)return false;return s<e?(n>=s&&n<e):(n>=s||n<e)}
+function activeWin(){var n=nowM();for(var i=0;i<S.win.length;i++){if(inW(S.win[i],n)&&!S.wdone[wkey(i)])return i}return -1}
+function drawWins(){var c=$("wins");c.innerHTML="";S.win.forEach(function(w,i){var d=document.createElement("div");var dn=S.wdone[wkey(i)];d.className="task"+(dn?" done":"");d.style.cursor="default";
+d.innerHTML='<div style="flex:1"><b>'+w.n+(dn?" ✓":"")+'</b><div class="row" style="justify-content:flex-start;margin-top:6px"><input class="ti" type="time" data-i="'+i+'" data-k="s" value="'+w.s+'"><input class="ti" type="time" data-i="'+i+'" data-k="e" value="'+w.e+'"></div></div><button class="chip" data-cy="'+i+'">'+MN[w.m]+"</button>";c.appendChild(d)})}
+$("wins").onchange=function(e){var t=e.target;if(t.dataset.k){S.win[+t.dataset.i][t.dataset.k]=t.value;save();tick()}};
+$("wins").onclick=function(e){var t=e.target;if(t.dataset.cy!==undefined){var w=S.win[+t.dataset.cy];w.m=w.m==="soft"?"quiz":w.m==="quiz"?"proof":"soft";save();drawWins()}};
+var testUntil=0;function W(i){return i===99?{n:"Preview lock",m:"quiz",s:"00:00",e:"00:00"}:S.win[i]}
+function testLock(){testUntil=Date.now()+12e4;tick()}
+function studyNow(){resetT();studying=true;toggle();document.querySelectorAll("nav button")[0].click();tick()}
+function lkUI(i){var m=W(i).m,b=$("lkb");b.innerHTML="";$("lkm").textContent="";
+if(m==="quiz"){var a=WS.slice().sort(function(){return Math.random()-.5}).slice(0,3).map(function(x){return x.split(": ")});var c=a[0];
+b.appendChild(el("p","Which word means: “"+c[1]+"”?"));var o=el("div","","row");o.style.marginTop="10px";
+a.slice().sort(function(){return Math.random()-.5}).forEach(function(x){o.appendChild(el("button",x[0],"btn g",function(){if(x===c)finishWin(i);else{lkUI(i);$("lkm").textContent="Close! Here’s a fresh one."}}))});b.appendChild(o)}
+else if(m==="proof"){var t=el("textarea");t.id="lkp";t.rows=3;t.placeholder="Write 2 sentences: what did you learn?";t.style.cssText="width:100%;font:inherit;padding:12px;border-radius:14px;border:0;margin-bottom:8px";b.appendChild(t);b.appendChild(el("button","Check with AI ✨","btn",function(){proof(i)}))}
+else b.appendChild(el("button","I studied ✅","btn",function(){finishWin(i)}));
+var sb=el("button","Study with the focus timer ⏱️","chip",function(){studyNow()});sb.style.cssText="margin-top:16px;background:transparent;color:#fff";b.appendChild(sb);if(i!==99&&!S.grace[wkey(i)]){var g=el("button","Not yet – open apps for 15 min","chip",function(){S.grace[wkey(i)]=Date.now()+9e5;save();$("lk").classList.remove("on");lkI=-1});g.style.cssText="margin-top:16px;background:transparent;color:#fff";b.appendChild(g)}}
+async function proof(i){var v=$("lkp").value.trim();if(v.length<30){$("lkm").textContent="Give me two real sentences and I’ll check them.";return}
+$("lkm").textContent="Checking…";var ok=true;
+try{if(typeof claude!=="undefined"&&!smp)smp=await claude.use("sample");if(smp){var r=await smp("An IELTS student must prove they studied by writing 2 sentences in English about what they learned. Reply with only YES if the text is a genuine attempt, or NO followed by one short hint written in "+LN()+". Text: "+v,{cache:false});ok=/^\s*YES/i.test(r.text);if(!ok)$("lkm").textContent=r.text}}catch(e){}
+if(ok)finishWin(i)}
+function finishWin(i){if(i===99){testUntil=0;$("lk").classList.remove("on");lkI=-1;burst(null,"🔒");return}var w=S.win[i];S.wdone[wkey(i)]=1;S.wcount++;S.off+=(hm(w.e)-hm(w.s)+1440)%1440;touchStreak();$("lk").classList.remove("on");lkI=-1;drawWins();addXP(25,null);burst(null,"🔒")}
+function eveOn(){return S.eve&&(nowM()>=hm(S.evs)||nowM()<360)}
+function evUI(){$("evb").textContent=S.eve?"On 🌙":"Off";$("evb").classList.toggle("on",!!S.eve);$("evt").value=S.evs}
+function togEve(){S.eve=!S.eve;save();evUI();tick()}
+$("evt").onchange=function(){S.evs=this.value||"22:00";save();tick()};
+function tick(){if(S.planDay!==today()){S.plan={};S.planDay=today();S.paid={};save();drawTasks();drawWins();render()}var i=Date.now()<testUntil?99:activeWin(),show=i>=0&&(i===99||Date.now()>(S.grace[wkey(i)]||0))&&!(studying&&iv);
+if(show){if(lkI!==i){lkI=i;$("lkn").textContent=W(i).n;lkUI(i);$("lk").classList.add("on")}
+var d=new Date();$("lkt").textContent=fmt(i===99?Math.max(0,Math.round((testUntil-Date.now())/1000)):Math.max(0,((hm(S.win[i].e)-nowM()+1440)%1440)*60-d.getSeconds()))}
+else if(lkI!==-1){lkI=-1;$("lk").classList.remove("on")}
+$("evp").style.display=eveOn()?"":"none"}
+function capXP(k,n,max,ev){S.cap=S.cap&&S.cap.d===today()?S.cap:{d:today()};S.cap[k]=(S.cap[k]||0)+1;addXP(S.cap[k]<=max?n:0,ev)}
+function guest(){S.guest=true;save();$("join").classList.add("off");render()}
+function resetAll(){if(confirm(T("Delete all your FocusBand progress on this device?"))){try{localStorage.removeItem("fb1")}catch(e){}location.reload()}}
+/* i18n: English, Uzbek (Latin), Russian */
+var LANG="en";
+var TR={
+"Beat the scroll. Build the habit. Hit your IELTS band.":["Skrollni yeng. Odatni shakllantiring. IELTS ballingizga erishing.","Победи скроллинг. Выработай привычку. Достигни нужного балла IELTS."],
+"Your name or nickname":["Ismingiz yoki taxallusingiz","Твоё имя или ник"],
+"Join the challenge":["Challengega qoʻshilish","Принять вызов"],
+"Continue as guest":["Mehmon sifatida davom etish","Продолжить как гость"],
+"Wind-down":["Dam olish vaqti","Пора отдыхать"],
+"Hey there":["Salom","Привет"],
+"Every minute you don’t scroll is a minute closer to Band 7+.":["Skroll qilmagan har bir daqiqangiz 7+ ballga yaqinroq.","Каждая минута без скроллинга приближает к баллу 7+."],
+"Deep focus timer":["Chuqur diqqat taymeri","Таймер глубокого фокуса"],
+"Phone away. One skill. One goal.":["Telefon chetda. Bitta koʻnikma. Bitta maqsad.","Телефон в сторону. Один навык. Одна цель."],
+"ready when you are":["tayyor, boshlaymizmi?","готов, когда ты готов"],"Start focus":["Diqqatni boshlash","Начать фокус"],"Reset":["Qayta boshlash","Сбросить"],
+"sessions":["seanslar","сессий"],"focus min":["diqqat daq.","мин фокуса"],"scroll min saved":["tejalgan skroll daq.","мин скролла сэкономлено"],
+"This week":["Shu hafta","Эта неделя"],"Pause":["Pauza","Пауза"],"Resume":["Davom etish","Продолжить"],"paused, breathe":["pauza, nafas oling","пауза, выдохни"],
+"in the zone…":["diqqat zonasida…","в потоке…"],"nice one!":["Ofarin!","Отлично!"],
+"Urge shield":["Vasvasa qalqoni","Щит от желания"],
+"Feel the pull to open an app? Pick it, then choose honestly.":["Ilovani ochgingiz kelyaptimi? Uni tanlang va halol javob bering.","Тянет открыть приложение? Выбери его и ответь честно."],
+"Other":["Boshqa","Другое"],"I resisted":["Chidadim","Я удержался"],"I scrolled":["Skroll qildim","Я пролистал"],
+"resisted":["chidadim","удержался"],"slipped":["toyildim","сорвался"],"combo":["kombo","комбо"],
+"Anti-scroll rules that work":["Ishlaydigan skrolga qarshi qoidalar","Правила против скроллинга, которые работают"],
+"Phone in another room":["Telefon boshqa xonada","Телефон в другой комнате"],
+"Just seeing it lowers focus. Distance beats willpower.":["Uni koʻrishning oʻzi diqqatni pasaytiradi. Masofa irodadan kuchli.","Один его вид снижает концентрацию. Расстояние сильнее силы воли."],
+"Grayscale mode":["Oq-qora rejim","Чёрно-белый режим"],
+"Colorless apps are boring apps. Turn it on for study hours.":["Rangsiz ilova zerikarli ilova. Oʻqish vaqtida yoqing.","Без цвета приложения скучны. Включай на время учёбы."],
+"App timers":["Ilova taymerlari","Таймеры приложений"],
+"Set 20 min per day for TikTok, Instagram and Telegram.":["TikTok, Instagram va Telegram uchun kuniga 20 daqiqa belgilang.","Поставь 20 минут в день на TikTok, Instagram и Telegram."],
+"Mute groups":["Guruhlarni ovozsiz qiling","Отключи уведомления групп"],
+"Check Telegram only at set times: after each session.":["Telegramni faqat belgilangan vaqtda oching: har seansdan keyin.","Заходи в Telegram только по расписанию: после каждой сессии."],
+"Earn your scroll":["Skrollni ishlab oling","Заработай свой скролл"],
+"2 sessions done = 10 guilt-free minutes.":["2 seans bajarildi = 10 daqiqa vijdon azobisiz.","2 сессии = 10 минут без чувства вины."],
+"Today’s IELTS plan":["Bugungi IELTS rejasi","План IELTS на сегодня"],
+"Tap to complete. Resets every day.":["Bajarish uchun bosing. Har kuni yangilanadi.","Нажми, чтобы отметить. Обновляется каждый день."],
+"Listening practice":["Listening mashqi","Практика Listening"],"Reading passage":["Reading matni","Текст Reading"],
+"Writing task":["Writing topshirigʻi","Задание Writing"],"Speaking recording":["Speaking yozuvi","Запись Speaking"],
+"Review 10 words":["10 ta soʻzni takrorlash","Повторить 10 слов"],
+"Study windows":["Oʻqish oynalari","Окна учёбы"],
+"During a window, a lock screen pauses your day until you prove you studied. Tap the mode to change strictness: Tap, Quiz or AI proof.":["Oyna davomida qulf ekrani oʻqiganingizni isbotlamaguncha kunni toʻxtatadi. Qattiqlikni oʻzgartirish uchun rejimni bosing: Bosish, Test yoki AI tekshiruvi.","В течение окна экран блокировки ставит день на паузу, пока ты не докажешь, что учился. Нажми на режим, чтобы изменить строгость: Нажатие, Тест или AI-проверка."],
+"Morning reading":["Ertalabki oʻqish","Утреннее чтение"],"Listening block":["Listening bloki","Блок Listening"],"Writing block":["Writing bloki","Блок Writing"],
+"Preview lock":["Qulfni sinab koʻrish","Пробная блокировка"],
+"Tap":["Bosish","Нажатие"],"Quiz":["Test","Тест"],"AI proof":["AI tekshiruvi","AI-проверка"],
+"Try a 2 min preview lock":["2 daqiqalik sinov qulfi","Пробная блокировка на 2 минуты"],
+"Honor system: a web page can’t close other apps, so also switch on iPhone Screen Time or a Focus mode for these hours.":["Halollik tizimi: veb-sahifa boshqa ilovalarni yopa olmaydi, shuning uchun shu soatlarda iPhone’dagi Screen Time yoki Focus rejimini ham yoqing.","Система доверия: веб-страница не может закрыть другие приложения, поэтому в эти часы включи ещё и «Экранное время» или режим «Фокус» на iPhone."],
+"min off the feed":["daq. lentadan uzoqda","мин без ленты"],"windows done":["bajarilgan oynalar","окон выполнено"],"day streak":["kunlik seriya","дней подряд"],
+"Evening mode":["Kechki rejim","Вечерний режим"],
+"From this time until 6 AM: phone away, sleep locks in what you learned.":["Shu vaqtdan ertalab 6 gacha: telefon chetda, uyqu oʻrganganingizni mustahkamlaydi.","С этого времени до 6 утра: телефон в сторону, сон закрепляет выученное."],
+"Off":["Oʻchiq","Выкл"],"On":["Yoqiq","Вкл"],
+"Challenges":["Challenjlar","Челленджи"],"Personal goals. No leaderboards, no guilt.":["Shaxsiy maqsadlar. Reytingsiz, ayblovsiz.","Личные цели. Без рейтингов, без вины."],
+"7-day streak":["7 kunlik seriya","Серия 7 дней"],"30 study windows":["30 ta oʻqish oynasi","30 окон учёбы"],"Resist 50 urges":["50 ta vasvasaga chidang","Удержись 50 раз"],
+"Reset all my data":["Barcha maʼlumotlarimni tozalash","Удалить все мои данные"],
+"Delete all your FocusBand progress on this device?":["Bu qurilmadagi barcha FocusBand natijalaringiz oʻchirilsinmi?","Удалить весь прогресс FocusBand на этом устройстве?"],
+"Phone down for a bit. Study first, then tell us you did it.":["Telefonni bir oz qoʻying. Avval oʻqing, keyin oʻqiganingizni ayting.","Отложи телефон ненадолго. Сначала учись, потом скажи, что сделал."],
+"I studied":["Oʻqidim","Я позанимался"],
+"Not yet – open apps for 15 min":["Hali yoʻq – ilovalarni 15 daqiqaga ochish","Ещё нет – открыть приложения на 15 мин"],
+"Close! Here’s a fresh one.":["Yaqin edi! Mana yangisi.","Почти! Вот новый вопрос."],
+"Write 2 sentences: what did you learn?":["2 ta gap yozing: nimani oʻrgandingiz?","Напиши 2 предложения: что ты узнал?"],
+"Check with AI":["AI bilan tekshirish","Проверить с AI"],
+"Give me two real sentences and I’ll check them.":["Menga ikkita haqiqiy gap bering, tekshirib beraman.","Дай мне два настоящих предложения, и я проверю."],
+"Checking…":["Tekshirilmoqda…","Проверяю…"],
+"Study with the focus timer":["Fokus taymeri bilan oʻqish","Учиться с таймером фокуса"],
+"Speaking spark":["Speaking uchquni","Искра Speaking"],
+"Replace a scroll with 2 minutes of speaking. Record yourself on voice notes.":["Skrollni 2 daqiqalik speaking bilan almashtiring. Ovozli xabarda oʻzingizni yozib oling.","Замени скролл 2 минутами speaking. Запиши себя в голосовое сообщение."],
+"New topic":["Yangi mavzu","Новая тема"],"I spoke! +15 XP":["Gapirdim! +15 XP","Я сказал! +15 XP"],
+"Word of the moment":["Hozirgi soʻz","Слово момента"],"Use it in a sentence today.":["Bugun uni gapda ishlating.","Используй его сегодня в предложении."],"Next word":["Keyingi soʻz","Следующее слово"],
+"AI coach":["AI murabbiy","AI-тренер"],"Your personal IELTS and focus coach, ready 24/7.":["Shaxsiy IELTS va diqqat murabbiyingiz, 24/7 tayyor.","Твой личный тренер по IELTS и фокусу, всегда на связи."],
+"Coach":["Murabbiy","Тренер"],"Writing check":["Writing tekshiruvi","Проверка Writing"],"Speaking test":["Speaking testi","Тест Speaking"],
+"Ask anything…":["Istalgan savol…","Спроси что угодно…"],
+"Ask anything about focus or IELTS…":["Diqqat yoki IELTS haqida istalgan savol…","Спроси что угодно про фокус или IELTS…"],
+"Paste your Task 2 essay here…":["Task 2 inshongizni shu yerga qoʻying…","Вставь сюда своё эссе Task 2…"],
+"Type your spoken answer…":["Ogʻzaki javobingizni yozing…","Напиши свой устный ответ…"],
+"Hi! Tell me what distracts you most and I’ll build you a plan.":["Salom! Sizni eng koʻp nima chalgʻitishini ayting, men reja tuzib beraman.","Привет! Расскажи, что тебя отвлекает больше всего, и я составлю план."],
+"Paste an essay and I’ll estimate your band and give fixes.":["Inshoni qoʻying, men ballni baholab, tuzatishlar beraman.","Вставь эссе — я оценю балл и подскажу, что исправить."],
+"Send":["Yuborish","Отправить"],"Thinking…":["Oʻylayapman…","Думаю…"],
+"The AI coach only works when this page is opened inside claude.ai.":["AI murabbiy faqat bu sahifa claude.ai ichida ochilganda ishlaydi.","AI-тренер работает только когда страница открыта внутри claude.ai."],
+"The AI coach isn’t available in this view. Open the page while signed in to claude.ai.":["Bu koʻrinishda AI murabbiy mavjud emas. Sahifani claude.ai’ga kirgan holda oching.","В этом режиме AI-тренер недоступен. Открой страницу, войдя в claude.ai."],
+"AI access was declined. Reload and allow it to use the coach.":["AI ruxsati rad etildi. Sahifani qayta yuklab, ruxsat bering.","Доступ к AI отклонён. Перезагрузи страницу и разреши."],
+"Whoa, slow down a little. Try again in a minute.":["Sekinroq, doʻstim. Bir daqiqadan keyin qayta urining.","Полегче! Попробуй снова через минуту."],
+"Oops, that didn’t work. Try again?":["Voy, bu ishlamadi. Yana urinib koʻramizmi?","Упс, не вышло. Попробуем ещё раз?"],
+"Focus":["Fokus","Фокус"],"Shield":["Qalqon","Щит"],"Plan":["Reja","План"],"Lock":["Qulf","Блок"],"Boost":["Kuch","Буст"]
+};
+var PAT=[
+[/^Hey (.+?)\s*👋$/,function(x){return LANG==="uz"?"Salom, "+x[1]+" 👋":"Привет, "+x[1]+" 👋"}],
+[/^Lv (\d+)$/,function(x){return LANG==="uz"?"Daraja "+x[1]:"Ур. "+x[1]}],
+[/^(\d+) min$/,function(x){return x[1]+(LANG==="uz"?" daq":" мин")}],
+[/^Yes! (.+) lost this round\. Combo x(\d+)\s*(.*)$/,function(x){return LANG==="uz"?"Ha! "+x[1]+" bu safar yutqazdi. Kombo x"+x[2]+" "+x[3]:"Да! "+x[1]+" проиграл этот раунд. Комбо x"+x[2]+" "+x[3]}],
+[/^It happens\. Close (.+), take 3 slow breaths, then give yourself 15 minutes of focus\.$/,function(x){return LANG==="uz"?"Bu boʻlib turadi. "+x[1]+"ni yoping, 3 marta sekin nafas oling va 15 daqiqa diqqat bering.":"Бывает. Закрой "+x[1]+", сделай 3 медленных вдоха и дай себе 15 минут фокуса."}],
+[/^Which word means: “(.+)”\?$/,function(x){return LANG==="uz"?"Qaysi soʻz “"+x[1]+"” maʼnosini bildiradi?":"Какое слово означает «"+x[1]+"»?"}]
+];
+function trx(s){if(LANG==="en")return null;var i=LANG==="uz"?0:1,d=TR[s];if(d)return d[i];
+var m=s.match(/^([^\p{L}\p{N}]*)(.*?)([^\p{L}\p{N}.!?…:”’]*)$/u);
+if(m&&m[2]&&(m[1]||m[3])){d=TR[m[2]];if(d)return m[1]+d[i]+m[3]}
+for(var k=0;k<PAT.length;k++){var x=s.match(PAT[k][0]);if(x)return PAT[k][1](x)}return null}
+function T(s){return trx(s)||s}
+function LN(){return LANG==="uz"?"Uzbek":LANG==="ru"?"Russian":"English"}
+function tn(n){var p=n.parentNode;if(!p||/^(SCRIPT|STYLE|TEXTAREA)$/.test(p.nodeName))return;var raw=n.nodeValue;
+if(n.__out===undefined||raw!==n.__out)n.__en=raw.trim();var en=n.__en;if(p.classList&&p.classList.contains("typing")&&en!=="Thinking…")p.classList.remove("typing");if(!en){n.__out=raw;return}
+var nv=raw.match(/^\s*/)[0]+(LANG==="en"?en:T(en))+raw.match(/\s*$/)[0];if(nv!==raw)n.nodeValue=nv;n.__out=nv}
+function ph(e){var raw=e.getAttribute("placeholder");if(raw===null)return;if(e.__po===undefined||raw!==e.__po)e.__pe=raw;var t=LANG==="en"?e.__pe:T(e.__pe);e.__po=t;if(t!==raw)e.setAttribute("placeholder",t)}
+function wk(root){var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),a=[],n;while(n=w.nextNode())a.push(n);a.forEach(tn);if(root.querySelectorAll)root.querySelectorAll("[placeholder]").forEach(ph)}
+function setLang(l){LANG=l;S.lang=l;save();document.documentElement.lang=l;
+document.title=l==="uz"?"FocusBand – skrollsiz IELTS diqqat":l==="ru"?"FocusBand – фокус на IELTS без скролла":"FocusBand – IELTS focus without the scroll";
+$("lgb").textContent=l.toUpperCase();document.querySelectorAll("#jl .chip").forEach(function(c){c.classList.toggle("on",c.dataset.l===l)});
+wk(document.body);render();drawWins();drawTasks()}
+function cycLang(){setLang(LANG==="en"?"uz":LANG==="uz"?"ru":"en")}
+function initLang(){[["en","English"],["uz","Oʻzbekcha"],["ru","Русский"]].forEach(function(r){var c=el("button",r[1],"chip",function(){setLang(r[0])});c.dataset.l=r[0];$("jl").appendChild(c)});
+var l=S.lang||(navigator.language||"").slice(0,2);if(l!=="uz"&&l!=="ru")l="en";setLang(l);
+new MutationObserver(function(ms){ms.forEach(function(m){if(m.type==="characterData")tn(m.target);else if(m.type==="attributes")ph(m.target);else m.addedNodes.forEach(function(n){if(n.nodeType===3)tn(n);else if(n.nodeType===1)wk(n)})})}).observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:["placeholder"]})}
+
+/* IELTS practice hub */
+var LT="reading",WT=1,WP=0,SP=0,sti=null;
+var LTABS=[["reading","Reading","📖"],["listening","Listening","🎧"],["writing","Writing","✍️"],["speaking","Speaking","🗣️"],["articles","Articles","📰"],["notebook","Notebook","📒"]];
+var ET={distractor:["Distractor","This detail answers a different question. Re-read exactly what the question asks."],tfng:["True / False / Not Given","False = the text says the opposite. Not Given = the text never says it. Do not use your own knowledge."],contradiction:["Contradiction","Check every option against the text. The wrong option goes against what the writer says."],detail:["Missing detail","Scan for names, numbers and key words, then read the whole sentence around them."],format:["Answer format","Write numbers and times in the format asked, and check spelling."]};
+var TFNG=["True","False","Not Given"];
+var RD={title:"The quiet revolution of short study sessions",text:"Researchers at a language school in Lisbon tracked 200 adult learners for twelve weeks. One group studied for a single two-hour block each weekend, while the other studied for twenty minutes a day. At the end, the daily group remembered 35 per cent more vocabulary, although both groups had spent the same total time.\n\nThe researchers suggest that frequent, short sessions give the brain time to forget a little and then rebuild the memory, which makes it stronger. Interestingly, learners who checked their phones during study did not score lower on grammar tasks, but they finished them far more slowly. The school now recommends a phone-free twenty-minute routine, though it admits that further research on younger learners is needed.",
+qs:[{q:"How many learners took part in the study?",o:["100","200","Twelve","35"],a:1,e:"distractor",w:"The text says 200 adult learners. “Twelve” is the number of weeks and 35 is a percentage: both answer other questions."},
+{q:"Why do short sessions work better, according to the researchers?",o:["They are more enjoyable","The brain forgets a little, then rebuilds the memory more strongly","Learners study for longer in total","Teachers give more feedback"],a:1,e:"contradiction",w:"Paragraph 2 says short sessions let the brain forget a little and rebuild. Total time was the same, so option 3 contradicts the text."},
+{q:"The weekend group studied fewer total hours than the daily group.",o:TFNG,a:1,e:"tfng",w:"The text says both groups spent the same total time, so the statement is False (the text says the opposite)."},
+{q:"Learners who used phones scored lower on grammar tasks.",o:TFNG,a:1,e:"tfng",w:"They “did not score lower” but were slower. The text says the opposite, so False. Not Given would mean no information."},
+{q:"The school plans to open new branches.",o:TFNG,a:2,e:"tfng",w:"The text never mentions new branches, so the answer is Not Given."}]};
+var LS={text:"Welcome to the City Library. The reading room is on the second floor and opens at nine. Students can borrow up to six books for two weeks. If you want to renew a book, you can do it online or at the front desk. Silent study is only allowed in Room B, which is next to the stairs. The library café closes at four thirty, but the computer area stays open until eight in the evening.",
+qs:[{q:"How many books can students borrow?",o:["Four","Six","Two weeks","Nine"],a:1,e:"distractor",w:"“Up to six books for two weeks”. Two weeks is the loan time and nine is the opening time."},
+{q:"Where is silent study allowed?",o:["The reading room","The café","Room B"],a:2,e:"detail",w:"The speaker says silent study is only allowed in Room B, next to the stairs."},
+{q:"The café closes at ____ . (write a time, e.g. 4.30)",g:["4.30","4:30","430","four thirty","4.30pm","4:30pm","half past four"],a:"4.30",e:"format",w:"The café closes at “four thirty”. Write times as numbers: 4.30."},
+{q:"What time does the computer area close?",o:["4.30","8.00","9.00"],a:1,e:"distractor",w:"The café closes at 4.30; the computer area stays open until eight in the evening."}]};
+var CH1={c:["Under 1h","1–2h","2–4h","Over 4h"],a:[42,30,20,8],b:[25,28,27,20]};
+var W2=["Some people think social media makes it harder for students to concentrate. To what extent do you agree or disagree?","Some students prefer to study alone, while others prefer to study in groups. Discuss both views and give your own opinion.","Schools should ban mobile phones during the school day. Do the advantages outweigh the disadvantages?"];
+var SC=[{t:"Describe a time when you managed to stay focused.",s:"You should say:\nwhen it was\nwhat you were doing\nwhy you stayed focused\nand explain how you felt afterwards."},{t:"Describe an app you use to learn.",s:"You should say:\nwhat it is\nhow you found it\nhow you use it\nand explain why it helps you."},{t:"Describe a place where you like to study.",s:"You should say:\nwhere it is\nwhat it looks like\nwhat you do there\nand explain why it works for you."}];
+var ARTS=[{t:"Why your phone wins (and how to win back)",b:"Apps are built around variable rewards: you never know if the next swipe will show something great, and that uncertainty keeps your thumb moving. To win back your attention, remove the cue (phone in another room), add friction (log out after each use) and replace the habit (two minutes of speaking instead of a scroll).",k:["variable reward","friction","cue"]},
+{t:"Spaced repetition for IELTS words",b:"Reviewing a word after one day, three days, a week and a month moves it into long-term memory far more reliably than reading it ten times in one evening. Write each word with a collocation, such as “make progress”, and say one sentence aloud every time you review it.",k:["long-term memory","collocation","reliably"]},
+{t:"Task 2 in four paragraphs",b:"Introduction: paraphrase the question and state your position. Body 1: one main idea, explained, with an example. Body 2: a second idea, or the opposing view. Conclusion: restate your position in different words. Aim for 250 to 280 words and check that every paragraph answers the question.",k:["paraphrase","position","opposing view"]}];
+function nz(s){return String(s).toLowerCase().replace(/[^a-z0-9.:]/g,"")}
+function prep(qs){qs.forEach(function(q){q.t=q.o?q.o[q.a]:q.a})}
+function logMis(sk,q,c){S.mis=S.mis||[];S.mis.unshift({s:sk,q:q.q,c:c,a:q.t,w:q.w,e:q.e});S.mis=S.mis.slice(0,40);save()}
+function misSum(){var m=S.mis||[];if(!m.length)return "";var c={};m.forEach(function(x){c[x.e]=(c[x.e]||0)+1});var l=m[0];
+return "Recent mistake types: "+Object.keys(c).map(function(k){return ET[k][0]+" x"+c[k]}).join(", ")+". Latest mistake: "+l.s+' question "'+l.q+'", student answered "'+l.c+'", correct answer "'+l.a+'".\n'}
+function aiAsk(text,m){if(busy)return;NB.coach.click();setMode(m,true);setTimeout(function(){ask(text)},60)}
+function qcard(sk,q,i){var c=el("div","","card");c.style.padding="14px";c.appendChild(el("b",(i+1)+". "+q.q));
+var fb=el("div","","fb");fb.hidden=true;var btns=[];
+function done(ok,ch){if(c.dataset.d)return;c.dataset.d=1;fb.hidden=false;fb.appendChild(el("b",ok?"✅ Correct!":"❌ Not quite"));
+if(!ok){fb.appendChild(el("div","Your answer: "+ch+"  ·  Correct answer: "+q.t))}
+fb.appendChild(el("div","Why: "+q.w));
+if(!ok){var et=ET[q.e];var tg=el("div","Mistake type: "+et[0]+". "+et[1]);tg.style.marginTop="6px";fb.appendChild(tg);
+var bx=el("button","Explain with AI","chip",function(){aiAsk("I got this "+sk+" question wrong. Question: "+q.q+(q.o?" Options: "+q.o.join(" / "):"")+". My answer: "+ch+". Correct: "+q.t+". Help me understand without just repeating the answer.","tutor")});bx.style.marginTop="8px";fb.appendChild(bx);logMis(sk,q,ch)}else capXP("q",5,20,null)}
+if(q.o){q.o.forEach(function(o,k){var b=el("button",o,"opt",function(){if(c.dataset.d)return;var ok=k===q.a;b.classList.add(ok?"ok":"no");if(!ok)btns[q.a].classList.add("ok");done(ok,o)});btns.push(b);c.appendChild(b)})}
+else{var inp=el("input","","ti");inp.placeholder="Your answer";inp.style.cssText="width:100%;margin:8px 0";c.appendChild(inp);
+c.appendChild(el("button","Check","btn",function(){var v=inp.value.trim();if(!v||c.dataset.d)return;done(q.g.some(function(g){return nz(g)===nz(v)}),v)}))}
+c.appendChild(fb);return c}
+function say(t,r){try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(t);u.lang="en-GB";u.rate=r;speechSynthesis.speak(u)}catch(e){}}
+function chart(){var s='<svg viewBox="0 0 320 202" role="img" aria-label="Bar chart: hours on social media per day, 2019 and 2024" style="width:100%;max-width:420px;display:block;margin:8px auto;color:var(--tx)">';
+CH1.c.forEach(function(k,i){var x=22+i*74;[[CH1.a[i],"var(--ac)",0],[CH1.b[i],"var(--ac2)",30]].forEach(function(v){var h=v[0]*3.2;s+='<rect x="'+(x+v[2])+'" y="'+(160-h)+'" width="26" height="'+h+'" rx="4" fill="'+v[1]+'"/><text x="'+(x+v[2]+13)+'" y="'+(154-h)+'" font-size="10" text-anchor="middle" fill="currentColor">'+v[0]+'%</text>'});s+='<text x="'+(x+28)+'" y="178" font-size="10" text-anchor="middle" fill="currentColor">'+k+'</text>'});
+return s+'<rect x="90" y="188" width="10" height="8" fill="var(--ac)"/><text x="104" y="196" font-size="10" fill="currentColor">2019</text><rect x="160" y="188" width="10" height="8" fill="var(--ac2)"/><text x="174" y="196" font-size="10" fill="currentColor">2024</text></svg>'}
+function cd(sec){clearInterval(sti);var e=Date.now()+sec*1000;sti=setInterval(function(){var t=$("spt");if(!t){clearInterval(sti);return}var l=Math.max(0,Math.round((e-Date.now())/1000));t.textContent=fmt(l);if(!l){clearInterval(sti);try{navigator.vibrate&&navigator.vibrate(150)}catch(x){}}},250)}
+function rSpeak(b){var c=el("div","","card"),r=el("div","","row");SC.forEach(function(x,i){r.appendChild(el("button","Card "+(i+1),"chip"+(SP===i?" on":""),function(){SP=i;renderLearn()}))});c.appendChild(r);
+var k=SC[SP];c.appendChild(el("h2",k.t)).style.marginTop="12px";c.appendChild(el("div",k.s,"pass"));var tm=el("div","00:00");tm.id="spt";tm.style.cssText="font-size:2.4rem;font-weight:900;text-align:center;margin:10px 0";c.appendChild(tm);
+var rr=el("div","","row");rr.appendChild(el("button","Prep 1:00","btn g",function(){cd(60)}));rr.appendChild(el("button","Talk 2:00","btn",function(){cd(120)}));c.appendChild(rr);
+var ta=el("textarea","","ta");ta.style.marginTop="12px";ta.placeholder="Type what you said, or use the microphone…";c.appendChild(ta);
+var SR=window.SpeechRecognition||window.webkitSpeechRecognition,mr=el("div","","row"),rc=null;mr.style.marginTop="8px";
+if(SR)mr.appendChild(el("button","🎙 Dictate","chip",function(){if(rc){rc.stop();rc=null;return}rc=new SR();rc.lang="en-GB";rc.continuous=true;rc.onresult=function(ev){var s="";for(var i=0;i<ev.results.length;i++)s+=ev.results[i][0].transcript+" ";ta.value=s};rc.onend=function(){rc=null};rc.start()}));
+mr.appendChild(el("button","Get AI feedback ✨","btn",function(){var s=ta.value.trim();if(s.split(/\s+/).length<20){ta.placeholder="Say or type at least 20 words first.";return}aiAsk("[Part 2 answer]\nCue card: "+k.t+" "+k.s.replace(/\n/g," / ")+"\nAnswer: "+s,"speaking")}));c.appendChild(mr);b.appendChild(c)}
+function rArt(b){ARTS.forEach(function(a){var c=el("div","","card");c.appendChild(el("h2",a.t));c.appendChild(el("p",a.b,"pass"));var r=el("div","","row");r.style.cssText="justify-content:flex-start;margin-top:10px";a.k.forEach(function(w){r.appendChild(el("span",w,"pill"))});c.appendChild(r);
+var q=el("button","Quiz me with AI ✨","btn g",function(){aiAsk("Quiz me with 3 short questions about this article, one at a time, and give feedback after each answer:\n"+a.b,"coach")});q.style.marginTop="12px";c.appendChild(q);b.appendChild(c)})}
+function rNote(b){var m=S.mis||[],c=el("div","","card");c.appendChild(el("h2","Mistake notebook"));
+if(!m.length){c.appendChild(el("p","Nothing here yet, which is a good sign 😄 Slip up on a question and I’ll keep it for you.","sub"));b.appendChild(c);return}
+var cnt={};m.forEach(function(x){cnt[x.e]=(cnt[x.e]||0)+1});var ks=Object.keys(cnt).sort(function(p,q){return cnt[q]-cnt[p]}),r=el("div","","row");
+ks.forEach(function(k){r.appendChild(el("span",ET[k][0]+" × "+cnt[k],"pill"))});c.appendChild(r);c.appendChild(el("p","Focus next: "+ET[ks[0]][0]+". "+ET[ks[0]][1],"sub")).style.marginTop="10px";b.appendChild(c);
+m.slice(0,10).forEach(function(x){var d=el("div","","card");d.style.padding="14px";d.appendChild(el("b",x.s+": "+x.q));d.appendChild(el("div","You: "+x.c+"  ·  Correct: "+x.a,"sub"));d.appendChild(el("div",x.w,"sub"));
+d.appendChild(el("button","Explain with AI","chip",function(){aiAsk("Help me understand this mistake. "+x.s+" question: "+x.q+" My answer: "+x.c+". Correct: "+x.a+". Give me a hint first.","tutor")}));b.appendChild(d)});
+b.appendChild(el("button","Clear notebook","skip",function(){S.mis=[];save();renderLearn()}))}
+function renderLearn(){var b=$("lbody");b.innerHTML="";document.querySelectorAll("#lt .chip").forEach(function(c){c.classList.toggle("on",c.dataset.t===LT)});({reading:rRead,listening:rListen,writing:rWrite,speaking:rSpeak,articles:rArt,notebook:rNote,mock:rMock})[LT](b)}
+function buildLearn(){LTABS.forEach(function(t){var c=el("button",t[2]+" "+t[1],"chip"+(t[0]===LT?" on":""),function(){LT=t[0];renderLearn()});c.dataset.t=t[0];$("lt").appendChild(c)});
+[["Explain my last mistake","tutor"],["Make me a 7-day plan","coach"],["Quiz me: 5 questions","coach"]].forEach(function(q){$("qp").appendChild(el("button",q[0],"chip",function(){aiAsk(q[0]+(q[1]==="tutor"?"":". Use what you know about me."),q[1])}))});
+$("qp").appendChild(el("button","Correct my sentence","chip",function(){if(busy)return;setMode("coach",true);$("ci").value="Please correct this sentence and explain my mistakes: ";$("ci").focus()}));renderLearn()}
+/* more practice sets */
+var RDS=[RD,
+{title:"Bees on the rooftop",text:"In many large cities, beekeepers have begun placing hives on the roofs of offices, hotels and libraries. Cities are warmer than the countryside, and parks and balconies offer flowers from early spring to late autumn, so urban bees often have a longer foraging season than farm bees. A rooftop hive in one European capital, for example, produced almost twice as much honey as a hive in a nearby field.\n\nHowever, experts warn that there are limits. When too many hives are placed in one area, bees compete for flowers and wild pollinators may lose out. Some cities now ask beekeepers to register their hives, and one council requires a gap of at least 200 metres between neighbouring colonies.",
+qs:[{q:"Why do urban bees often have a longer foraging season?",o:["Cities are cooler","Flowers are available over a longer part of the year","There are fewer bees in cities","Beekeepers feed them"],a:1,e:"contradiction",w:"Parks and balconies offer flowers from early spring to late autumn, and cities are warmer, not cooler."},
+{q:"A rooftop hive produced more honey than a hive in a field.",o:TFNG,a:0,e:"tfng",w:"The text says almost twice as much honey, so the statement is True."},
+{q:"Wild pollinators always benefit from city hives.",o:TFNG,a:1,e:"tfng",w:"Wild pollinators “may lose out” when there are too many hives, so the statement is False."},
+{q:"Beekeepers in cities earn more money than farmers.",o:TFNG,a:2,e:"tfng",w:"The text says nothing about income, so the answer is Not Given."},
+{q:"One council requires a gap of at least ____ metres between colonies.",g:["200","two hundred"],a:"200",e:"format",w:"The text says 200 metres. Write the number only."}]},
+{title:"Sleep and memory",text:"Students often sacrifice sleep to study, but research suggests this can backfire. During deep sleep, the brain replays what was learned during the day and moves it from short-term to long-term storage. In one experiment, volunteers who slept eight hours after learning a list of words remembered about 20 per cent more than those who stayed awake all night, even though the second group had studied for longer.\n\nSleep scientists therefore recommend finishing difficult study at least an hour before bed, avoiding bright screens, and keeping a regular schedule. They add that a short nap of around twenty minutes can restore alertness, but naps longer than an hour may leave people feeling groggy.",
+qs:[{q:"What happens during deep sleep?",o:["The brain stops processing information","Learning from the day is moved into long-term storage","New words are learned faster","Short-term memory becomes larger"],a:1,e:"contradiction",w:"The text says the brain replays what was learned and moves it to long-term storage."},
+{q:"The volunteers who stayed awake had studied for a shorter time.",o:TFNG,a:1,e:"tfng",w:"The second group “had studied for longer”, so the statement is False."},
+{q:"Scientists advise studying difficult material just before bed.",o:TFNG,a:1,e:"tfng",w:"They advise finishing difficult study at least an hour before bed, so False."},
+{q:"How long should a recommended nap be?",o:["About an hour","About twenty minutes","Eight hours","Ten minutes"],a:1,e:"distractor",w:"Twenty minutes restores alertness. An hour is the length that may cause grogginess."},
+{q:"Screens in the bedroom reduce exam scores.",o:TFNG,a:2,e:"tfng",w:"The text says to avoid bright screens but never mentions exam scores: Not Given."}]}];
+var LDS=[LS,
+{text:"Hello and welcome to Greenfield Sports Centre. The gym is open from six in the morning until ten at night on weekdays, but on Sundays it closes at four. New members must attend a safety induction, which takes forty-five minutes and costs nothing. Lockers need a one-pound coin, which you get back when you leave. Towels are not provided, but you can rent one at the desk for two pounds.",
+qs:[{q:"How long is the safety induction?",o:["Forty-five minutes","One hour","Fifteen minutes"],a:0,e:"detail",w:"The induction takes forty-five minutes and costs nothing."},
+{q:"On Sundays the gym closes at ____ . (write a time)",g:["4","4.00","4:00","4pm","4.00pm","4:00pm","16:00","four"],a:"4.00",e:"format",w:"The speaker says it closes at four on Sundays. Write 4.00."},
+{q:"How much does it cost to rent a towel?",o:["£1","£2","Free"],a:1,e:"distractor",w:"A towel costs two pounds. The one-pound coin is the locker deposit."},
+{q:"What is true about the lockers?",o:["They are free","The coin is returned when you leave","Members bring a padlock"],a:1,e:"detail",w:"Lockers need a one-pound coin which you get back when you leave."}]},
+{text:"This is a message for students joining the evening study group. We meet every Tuesday and Thursday in Room 12 from six thirty to eight. This week we will practise Task 1 writing on Tuesday and speaking on Thursday. Please bring a notebook and a pen, because phones must stay in the box at the door. If you cannot come, send a message to the group leader, Anna, before five o’clock. The first session is free, and after that it costs three dollars per class.",
+qs:[{q:"On which days does the group meet?",o:["Monday and Wednesday","Tuesday and Thursday","Tuesday and Friday"],a:1,e:"detail",w:"The group meets every Tuesday and Thursday."},
+{q:"Phones must stay in the ____ at the door.",g:["box","the box","a box"],a:"box",e:"format",w:"The announcer says phones must stay in the box at the door."},
+{q:"Who should students message if they cannot come?",o:["Anna","The teacher","The office"],a:0,e:"detail",w:"They should message the group leader, Anna, before five o’clock."},
+{q:"How much does each class cost after the first session?",o:["Free","Three dollars","Five dollars"],a:1,e:"distractor",w:"The first session is free, but after that it costs three dollars."}]}];
+var RI=0,LI=0,LNAME=["Library information","Gym induction","Study group message"];
+function setRow(n,cur,fn){var r=el("div","","row");r.style.marginBottom="12px";for(var i=0;i<n;i++)(function(i){r.appendChild(el("button","Set "+(i+1),"chip"+(cur===i?" on":""),function(){fn(i)}))})(i);return r}
+function rRead(b){var D=RDS[RI];prep(D.qs);var c=el("div","","card");c.appendChild(setRow(RDS.length,RI,function(i){RI=i;renderLearn()}));c.appendChild(el("h2",D.title));c.appendChild(el("div",D.text,"pass"));b.appendChild(c);D.qs.forEach(function(q,i){b.appendChild(qcard("Reading",q,i))});b.appendChild(el("button","Try again","btn g",renderLearn))}
+function rListen(b){var D=LDS[LI];prep(D.qs);var c=el("div","","card");c.appendChild(setRow(LDS.length,LI,function(i){LI=i;try{speechSynthesis.cancel()}catch(e){}renderLearn()}));c.appendChild(el("h2","Listening: "+LNAME[LI]));c.appendChild(el("p","Listen once or twice, then answer. The audio uses your device’s English voice.","sub"));
+if(!("speechSynthesis" in window))c.appendChild(el("p","Audio is not supported in this browser: use the transcript.","sub"));
+var r=el("div","","row");[["▶ Play",.95],["🐢 Slow",.7]].forEach(function(x){r.appendChild(el("button",x[0],"btn",function(){say(D.text,x[1])}))});
+r.appendChild(el("button","■ Stop","btn g",function(){try{speechSynthesis.cancel()}catch(e){}}));c.appendChild(r);
+var t=el("div",D.text,"pass");t.hidden=true;t.style.marginTop="10px";c.appendChild(el("button","Show transcript","skip",function(){t.hidden=!t.hidden}));c.appendChild(t);b.appendChild(c);
+D.qs.forEach(function(q,i){b.appendChild(qcard("Listening",q,i))});b.appendChild(el("button","Try again","btn g",renderLearn))}
+W2.push("Many people believe that learning a foreign language is more difficult for adults than for children. To what extent do you agree or disagree?","Online learning is replacing classroom teaching. Is this a positive or negative development?","Some people say that young people spend too much time on entertainment instead of studying. What are the causes, and what solutions can you suggest?");
+SC.push({t:"Describe a book or article that taught you something useful.",s:"You should say:\nwhat it was\nwhere you found it\nwhat you learned\nand explain why it was useful."},{t:"Describe a goal you want to achieve this year.",s:"You should say:\nwhat the goal is\nwhy you chose it\nwhat steps you will take\nand explain how you will feel if you succeed."});
+ARTS.push({t:"The 20-20-20 reading habit",b:"When you read long IELTS passages on a screen, your eyes tire and your attention drops. Every twenty minutes, look at something twenty feet away for twenty seconds. Combine this with a pencil: underline names, numbers and linking words as you read, so your eyes always have a job and your mind stays active.",k:["attention","linking words","underline"]},{t:"Speaking: from short answers to developed ones",b:"A band 5 answer states an idea; a band 7 answer develops it. Use the pattern answer, reason, example: “I prefer studying at night because it is quiet. For instance, at my desk after dinner I can finish a whole reading passage without interruptions.” Practise one question a day and record it.",k:["develop","pattern","for instance"]});
+/* more listening sets + writing task 1 variety */
+LDS.push({text:"Good morning and welcome to the Riverside Museum. The tour begins in the main hall and lasts about ninety minutes. Photography is allowed everywhere except the Egyptian gallery, where flash damages the objects. The café is on the ground floor, behind the gift shop. Group tickets cost twelve pounds per person, but students pay only eight with a valid card. The last tour of the day leaves at three fifteen.",
+qs:[{q:"How long does the tour last?",o:["Sixty minutes","Ninety minutes","Two hours"],a:1,e:"detail",w:"The tour lasts about ninety minutes."},
+{q:"Where is photography not allowed?",o:["The main hall","The Egyptian gallery","The café"],a:1,e:"detail",w:"Photography is allowed everywhere except the Egyptian gallery."},
+{q:"Students pay £____ with a valid card.",g:["8","eight","£8"],a:"8",e:"distractor",w:"Students pay eight pounds. Twelve pounds is the group price, a distractor."},
+{q:"When does the last tour leave?",o:["3.15","3.50","4.15"],a:0,e:"format",w:"“Three fifteen” is written 3.15. Listen for the order of the numbers."}]},
+{text:"You are listening to a recorded message from the Language Centre. Registration for the spring courses opens on the fourth of February and closes on the twenty-first. To enrol, visit our website and choose a level: beginner, intermediate or advanced. If you are not sure of your level, you can take a free placement test every Friday at ten. Classes start on the third of March, and the fee is two hundred and forty pounds, payable by card only.",
+qs:[{q:"Registration closes on February ____ .",g:["21","21st","twenty-first","twenty first"],a:"21",e:"format",w:"It closes on the twenty-first, so write 21. The fourth is the opening date."},
+{q:"When can students take the free placement test?",o:["Every Friday at ten","Every Monday at ten","On the third of March"],a:0,e:"distractor",w:"The test is every Friday at ten. The third of March is when classes start."},
+{q:"How can students pay the fee?",o:["By card only","Cash or card","By bank transfer"],a:0,e:"detail",w:"The fee is payable by card only."},
+{q:"Classes start on March ____ .",g:["3","3rd","third"],a:"3",e:"format",w:"Classes start on the third of March: write 3."}]});
+LNAME.push("Museum tour","Course registration");
+CH1.txt=CH1.c.map(function(k,i){return k+": 2019="+CH1.a[i]+"%, 2024="+CH1.b[i]+"%"}).join("; ");
+function lineChart(){var yrs=[2015,2018,2021,2025],L3=[["Studying",[95,90,100,110],"var(--ac)"],["Social media",[40,65,95,80],"var(--ac2)"],["Sport",[50,45,35,40],"#0a8a64"]];
+var s='<svg viewBox="0 0 320 212" role="img" aria-label="Line graph: daily minutes on studying, social media and sport, 2015 to 2025" style="width:100%;max-width:420px;display:block;margin:8px auto;color:var(--tx)"><line x1="30" y1="170" x2="300" y2="170" stroke="currentColor" opacity=".4"/>';
+yrs.forEach(function(y,i){s+='<text x="'+(40+i*80)+'" y="186" font-size="10" text-anchor="middle" fill="currentColor">'+y+'</text>'});
+L3.forEach(function(L,j){s+='<polyline fill="none" stroke="'+L[2]+'" stroke-width="3" points="'+L[1].map(function(v,i){return(40+i*80)+","+(170-v*1.4)}).join(" ")+'"/>';
+L[1].forEach(function(v,i){s+='<circle cx="'+(40+i*80)+'" cy="'+(170-v*1.4)+'" r="3.5" fill="'+L[2]+'"/>';if(i===3)s+='<text x="'+(286)+'" y="'+(173-v*1.4)+'" font-size="9" fill="currentColor">'+v+'</text>'});
+s+='<rect x="'+(30+j*95)+'" y="198" width="10" height="8" fill="'+L[2]+'"/><text x="'+(44+j*95)+'" y="206" font-size="9" fill="currentColor">'+L[0]+'</text>'});return s+'</svg>'}
+var TB=[["Country A, smartphones","35%","92%"],["Country B, smartphones","12%","70%"],["Country C, smartphones","60%","95%"],["Country A, computers","70%","78%"],["Country B, computers","25%","55%"],["Country C, computers","80%","82%"]];
+function tableChart(){var s='<table style="width:100%;border-collapse:collapse;font-size:.9rem;margin:8px 0"><tr><th style="text-align:left;padding:8px;border:1px solid var(--bd)">Households with</th><th style="padding:8px;border:1px solid var(--bd)">2010</th><th style="padding:8px;border:1px solid var(--bd)">2024</th></tr>';
+TB.forEach(function(r){s+='<tr><td style="padding:8px;border:1px solid var(--bd)">'+r[0]+'</td><td style="padding:8px;border:1px solid var(--bd);text-align:center">'+r[1]+'</td><td style="padding:8px;border:1px solid var(--bd);text-align:center">'+r[2]+'</td></tr>'});return s+'</table>'}
+var PS=["Student answers words","App records mistakes","Words are scheduled for review after 1, 3, 7 and 30 days","Daily review list is generated","Student reviews the list","Correct answers move words to the long-term list"];
+function processChart(){return PS.map(function(t,i){return '<div style="padding:10px 12px;border:1px solid var(--bd);border-radius:12px;margin:6px 0"><b>'+(i+1)+'</b> '+t+'</div>'}).join('<div style="text-align:center;color:var(--mut)">↓</div>')}
+var T1=[{n:"Bar chart",p:"The chart shows the percentage of students who spent different amounts of time on social media each day in 2019 and 2024. Summarise the information by selecting and reporting the main features, and make comparisons where relevant.",d:CH1.txt,h:chart},
+{n:"Line graph",p:"The graph shows the average number of minutes per day that students spent on three activities between 2015 and 2025. Summarise the information by selecting and reporting the main features, and make comparisons where relevant.",d:"Minutes per day in 2015/2018/2021/2025. Studying: 95/90/100/110; Social media: 40/65/95/80; Sport: 50/45/35/40",h:lineChart},
+{n:"Table",p:"The table shows the percentage of households with smartphones and computers in three countries in 2010 and 2024. Summarise the information by selecting and reporting the main features, and make comparisons where relevant.",d:TB.map(function(r){return r[0]+": 2010="+r[1]+", 2024="+r[2]}).join("; "),h:tableChart},
+{n:"Process",p:"The diagram shows how a language-learning app creates a daily review list for a student. Summarise the information by selecting and reporting the main features.",d:"Steps: "+PS.map(function(t,i){return(i+1)+" "+t}).join("; "),h:processChart}],T1I=0;
+function rWrite(b){var c=el("div","","card"),r=el("div","","row"),prompt,data="";
+[1,2].forEach(function(n){r.appendChild(el("button","Task "+n,"chip"+(WT===n?" on":""),function(){WT=n;renderLearn()}))});c.appendChild(r);
+if(WT===1){var K=T1[T1I],rw=el("div","","row");rw.style.margin="12px 0";T1.forEach(function(x,i){rw.appendChild(el("button",x.n,"chip"+(T1I===i?" on":""),function(){T1I=i;renderLearn()}))});c.appendChild(rw);prompt=K.p;data=K.d;c.appendChild(el("p",prompt,"pass"));
+var d=document.createElement("div");d.innerHTML=K.h();c.appendChild(d);c.appendChild(el("p","Tip: write an overview with the main trends, then two paragraphs of key details with numbers.","sub"))}
+else{var rw2=el("div","","row");rw2.style.margin="12px 0";W2.forEach(function(x,i){rw2.appendChild(el("button","Prompt "+(i+1),"chip"+(WP===i?" on":""),function(){WP=i;renderLearn()}))});c.appendChild(rw2);prompt=W2[WP];c.appendChild(el("p",prompt,"pass"));c.appendChild(el("p","Plan: Introduction (paraphrase + opinion), Body 1 (idea + example), Body 2 (idea + example), Conclusion.","sub"))}
+var min=WT===1?150:250,ta=el("textarea","","ta"),wc=el("div","0 words (minimum "+min+")","sub");ta.placeholder="Write your answer here…";
+ta.oninput=function(){var n=ta.value.trim().split(/\s+/).filter(Boolean).length;wc.textContent=n+" words (minimum "+min+")";wc.style.color=n>=min?"var(--ok)":"var(--mut)"};
+c.appendChild(ta);c.appendChild(wc);
+c.appendChild(el("button","Get AI feedback ✨","btn",function(){var n=ta.value.trim().split(/\s+/).filter(Boolean).length;if(n<30){wc.textContent="Write at least 30 words first.";return}
+aiAsk("[Writing Task "+WT+", "+n+" words, minimum "+min+"]\nPrompt: "+prompt+(data?"\nData shown to the student: "+data:"")+"\nStudent answer:\n"+ta.value,"writing")}));b.appendChild(c)}
+/* mini mock test: Listening, Reading, Writing, Speaking under time limits */
+LTABS.push(["mock","Mock test","🧪"]);
+var M=null,MS=[null,["Listening",360],["Reading",720],["Writing",1200],["Speaking",0]];
+function mockStart(){M={st:1,ri:Math.floor(Math.random()*RDS.length),li:Math.floor(Math.random()*LDS.length),wi:Math.floor(Math.random()*W2.length),si:Math.floor(Math.random()*SC.length),ans:{},w:"",sp:"",played:false};prep(RDS[M.ri].qs);prep(LDS[M.li].qs);mockGo(1)}
+function mockGo(n){clearInterval(M.iv);M.st=n;M.end=MS[n]&&MS[n][1]?Date.now()+MS[n][1]*1000:0;renderLearn()}
+function mockTimer(){clearInterval(M.iv);if(!M.end)return;M.iv=setInterval(function(){var t=$("mtm");if(!t){clearInterval(M.iv);return}var l=Math.max(0,Math.round((M.end-Date.now())/1000));t.textContent=fmt(l);if(!l){clearInterval(M.iv);try{speechSynthesis.cancel()}catch(e){}mockGo(M.st+1)}},500)}
+function mcard(q,i,key){var c=el("div","","card");c.style.padding="14px";c.appendChild(el("b",(i+1)+". "+q.q));
+if(q.o){var bs=[];q.o.forEach(function(o,k){var b=el("button",o,"opt"+(M.ans[key]===k?" sel":""),function(){M.ans[key]=k;bs.forEach(function(x,j){x.classList.toggle("sel",j===k)})});bs.push(b);c.appendChild(b)})}
+else{var inp=el("input","","ti");inp.placeholder="Your answer";inp.style.cssText="width:100%;margin-top:8px";inp.value=M.ans[key]||"";inp.oninput=function(){M.ans[key]=inp.value};c.appendChild(inp)}
+return c}
+function mscore(qs,pre,name){var n=0,wr=[];qs.forEach(function(q,i){var a=M.ans[pre+i],ok=q.o?a===q.a:(a!==undefined&&q.g.some(function(g){return nz(g)===nz(a)}));if(ok)n++;else wr.push({q:q,s:name,a:(a===undefined||a==="")?"(no answer)":(q.o?q.o[a]:a)})});return{n:n,t:qs.length,wr:wr}}
+function mockFinish(){clearInterval(M.iv);var L=mscore(LDS[M.li].qs,"l","Listening"),R=mscore(RDS[M.ri].qs,"r","Reading"),pc=(L.n+R.n)/(L.t+R.t);
+M.L=L;M.R=R;M.band=pc>=1?8.5:pc>=.85?7.5:pc>=.7?6.5:pc>=.55?6:pc>=.4?5:4.5;
+L.wr.concat(R.wr).forEach(function(x){logMis(x.s,x.q,x.a)});S.mocks=S.mocks||[];S.mocks.unshift({d:today(),l:L.n+"/"+L.t,r:R.n+"/"+R.t,b:M.band});S.mocks=S.mocks.slice(0,10);save();addXP(40,null);M.st=5;renderLearn()}
+function quitBtn(){return el("button","Quit test","skip",function(){clearInterval(M.iv);try{speechSynthesis.cancel()}catch(e){}M=null;renderLearn()})}
+function mockResults(b){var L=M.L,R=M.R,c=el("div","","card");c.appendChild(el("h2","Mock test results"));
+c.appendChild(el("p","Listening "+L.n+"/"+L.t+" · Reading "+R.n+"/"+R.t+" · estimated band "+M.band,"pass"));
+c.appendChild(el("p","Rough estimate from only "+(L.t+R.t)+" questions: use it as a trend, not a score. Wrong answers are saved in your Notebook.","sub"));
+var wn=M.w.trim().split(/\s+/).filter(Boolean).length,sn=M.sp.trim().split(/\s+/).filter(Boolean).length,r=el("div","","row");
+if(wn>=30)r.appendChild(el("button","Writing feedback ✨","btn",function(){aiAsk("[Writing Task 2, "+wn+" words, minimum 250]\nPrompt: "+W2[M.wi]+"\nStudent answer:\n"+M.w,"writing")}));else c.appendChild(el("p","Writing: write at least 30 words to get feedback.","sub"));
+if(sn>=20)r.appendChild(el("button","Speaking feedback ✨","btn g",function(){aiAsk("[Part 2 answer]\nCue card: "+SC[M.si].t+" "+SC[M.si].s.replace(/\n/g," / ")+"\nAnswer: "+M.sp,"speaking")}));else c.appendChild(el("p","Speaking: type at least 20 words to get feedback.","sub"));
+c.appendChild(r);b.appendChild(c);
+L.wr.concat(R.wr).forEach(function(x){var d=el("div","","card");d.style.padding="14px";d.appendChild(el("b",x.s+": "+x.q.q));d.appendChild(el("div","You: "+x.a+"  ·  Correct: "+x.q.t,"sub"));d.appendChild(el("div",x.q.w+" ("+ET[x.q.e][0]+")","sub"));b.appendChild(d)});
+b.appendChild(el("button","New mock test","btn g",function(){M=null;renderLearn()}))}
+function rMock(b){
+if(!M){var c=el("div","","card");c.appendChild(el("h2","Mini mock test"));c.appendChild(el("p","4 sections, about 45 minutes: Listening (audio plays once, 6 min), Reading (12 min), Writing Task 2 (20 min) and Speaking Part 2. No feedback until the end, like the real test. This is a short practice version, not the full 2 hour 45 minute exam.","sub"));
+c.appendChild(el("button","Start mock test","btn",mockStart));var h=S.mocks||[];
+if(h.length){c.appendChild(el("h2","Your last mocks")).style.marginTop="16px";h.slice(0,5).forEach(function(m){c.appendChild(el("div",m.d+" · Listening "+m.l+" · Reading "+m.r+" · estimated band "+m.b,"sub"))})}
+b.appendChild(c);return}
+if(M.st===5)return mockResults(b);
+var n=M.st,bar=el("div","","card mbar"),row=el("div","","row");row.style.justifyContent="space-between";row.appendChild(el("b","Section "+n+" of 4: "+MS[n][0]));
+if(M.end){var t=el("b",fmt(Math.max(0,Math.round((M.end-Date.now())/1000))));t.id="mtm";row.appendChild(t)}bar.appendChild(row);b.appendChild(bar);
+if(n===1){var D=LDS[M.li],c1=el("div","","card");c1.appendChild(el("p","Press play once. You cannot replay it, like the real test. Answer while you listen and after.","sub"));
+var pb=el("button",M.played?"Played":"▶ Play (once)","btn",function(){if(M.played)return;M.played=true;pb.textContent="Played";pb.disabled=true;say(D.text,.95)});pb.disabled=!!M.played;c1.appendChild(pb);b.appendChild(c1);
+D.qs.forEach(function(q,i){b.appendChild(mcard(q,i,"l"+i))});b.appendChild(el("button","Finish section →","btn",function(){try{speechSynthesis.cancel()}catch(e){}mockGo(2)}))}
+else if(n===2){var D2=RDS[M.ri],c2=el("div","","card");c2.appendChild(el("h2",D2.title));c2.appendChild(el("div",D2.text,"pass"));b.appendChild(c2);
+D2.qs.forEach(function(q,i){b.appendChild(mcard(q,i,"r"+i))});b.appendChild(el("button","Finish section →","btn",function(){mockGo(3)}))}
+else if(n===3){var c3=el("div","","card");c3.appendChild(el("h2","Writing Task 2"));c3.appendChild(el("p",W2[M.wi],"pass"));var ta=el("textarea","","ta"),wc=el("div","","sub");ta.value=M.w;
+function cnt(){var k=ta.value.trim().split(/\s+/).filter(Boolean).length;wc.textContent=k+" words (minimum 250)";wc.style.color=k>=250?"var(--ok)":"var(--mut)"}
+ta.oninput=function(){M.w=ta.value;cnt()};cnt();c3.appendChild(ta);c3.appendChild(wc);b.appendChild(c3);b.appendChild(el("button","Finish section →","btn",function(){mockGo(4)}))}
+else{var k=SC[M.si],c4=el("div","","card");c4.appendChild(el("h2",k.t));c4.appendChild(el("div",k.s,"pass"));var tm=el("div","00:00");tm.id="spt";tm.style.cssText="font-size:2.4rem;font-weight:900;text-align:center;margin:10px 0";c4.appendChild(tm);
+var rr=el("div","","row");rr.appendChild(el("button","Prep 1:00","btn g",function(){cd(60)}));rr.appendChild(el("button","Talk 2:00","btn",function(){cd(120)}));c4.appendChild(rr);
+var sa=el("textarea","","ta");sa.style.marginTop="12px";sa.placeholder="After speaking, type what you said (for feedback)…";sa.value=M.sp;sa.oninput=function(){M.sp=sa.value};c4.appendChild(sa);b.appendChild(c4);b.appendChild(el("button","Finish test ✔","btn",mockFinish))}
+b.appendChild(quitBtn());mockTimer()}
+var X2={"Mock test":["Sinov testi","Пробный тест"],"Mini mock test":["Mini sinov testi","Мини-пробный тест"],"Start mock test":["Sinov testini boshlash","Начать пробный тест"],"Mock test results":["Sinov test natijalari","Результаты пробного теста"],"New mock test":["Yangi sinov testi","Новый пробный тест"],"Quit test":["Testni tark etish","Выйти из теста"],"Your last mocks":["Oxirgi sinovlaringiz","Твои последние тесты"]};
+Object.keys(X2).forEach(function(k){TR[k]=X2[k]});
+/* design polish: greeting, count-up, toast, next step */
+function greet(){var h=new Date().getHours(),n=S.name;if(h<5)return n?"Still up, "+n+"? Keep it short 🌙":"Still up? Keep it short 🌙";var e=h<12?["Good morning","☀️"]:h<18?["Good afternoon","🌤️"]:["Evening","🌙"];return n?e[0]+", "+n+" "+e[1]:e[0]+" "+e[1]}
+function toast(m){var t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(t.__t);t.__t=setTimeout(function(){t.classList.remove("on")},2800)}
+function levelUp(){toast("Level "+(Math.floor(S.xp/100)+1)+"! You’re on a roll 🚀");["🎉","✨","🚀"].forEach(function(e,i){setTimeout(function(){burst(null,e)},i*180)})}
+function setNum(id,v){var e=$(id);if(!e)return;var f=+e.dataset.v;if(isNaN(f)||matchMedia("(prefers-reduced-motion:reduce)").matches){e.dataset.v=v;e.textContent=v;return}if(f===v)return;e.dataset.v=v;var t0=performance.now(),d=Math.min(900,200+Math.abs(v-f)*40);
+(function st(t){var p=Math.min(1,(t-t0)/d);e.textContent=Math.round(f+(v-f)*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(st)})(t0)}
+function nextStep(){var n=$("nxt");if(!n)return;var h=new Date().getHours(),m=S.mis||[],cnt={};m.forEach(function(x){cnt[x.e]=(cnt[x.e]||0)+1});
+var top=Object.keys(cnt).sort(function(a,b){return cnt[b]-cnt[a]})[0],o;
+if(dueCount()>0)o=["🧠","You have "+dueCount()+" cards waiting. Two minutes now beats an hour of cramming later.","Review now","memory","memrev"];
+else if(!(S.days&&S.days[today()]>0))o=["🎯","Start with one 25 minute session. That’s it. Momentum does the rest.","Start focus","focus"];
+else if(top)o=["🧩","Your slips lately: "+ET[top][0]+". Five minutes on it will pay off.","Practise now","learn","notebook"];
+else if(h>=22||h<5)o=["🌙","You’ve done enough today. Sleep is when your brain files the words.","Wind down","lock"];
+else o=["🚀","You’re warmed up. Try a mini mock test and see where you stand.","Try a mock","learn","mock"];
+if(n.dataset.k===o[1])return;n.dataset.k=o[1];n.innerHTML="";n.appendChild(el("div",o[0],"em"));n.appendChild(el("div",o[1],"tx"));
+n.appendChild(el("button",o[2],"btn",function(){NB[o[3]].click();if(o[4]==="memrev")startReview();else if(o[4]){LT=o[4];renderLearn()}else if(o[3]==="focus"&&!iv)toggle()}))}
+$("nm").addEventListener("keydown",function(e){if(e.key==="Enter")joinNow()});
+$("ci").addEventListener("keydown",function(e){if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();sendMsg()}});
+PAT.push([/^(Good morning|Good afternoon|Evening), (.+?)\s+(\S+)$/,function(x){var k={"Good morning":["Xayrli tong","Доброе утро"],"Good afternoon":["Xayrli kun","Добрый день"],"Evening":["Xayrli kech","Добрый вечер"]}[x[1]][LANG==="uz"?0:1];return k+", "+x[2]+" "+x[3]}],
+[/^Still up, (.+)\? Keep it short\s*(\S*)$/,function(x){return LANG==="uz"?"Hali uxlamadingizmi, "+x[1]+"? Qisqa qiling "+x[2]:"Ещё не спишь, "+x[1]+"? Давай коротко "+x[2]}],
+[/^Level (\d+)! You’re on a roll\s*(\S*)$/,function(x){return LANG==="uz"?"Daraja "+x[1]+"! Zoʻr ketyapsiz "+x[2]:"Уровень "+x[1]+"! Ты в ударе "+x[2]}],
+[/^Your slips lately: (.+)\. Five minutes on it will pay off\.$/,function(x){return LANG==="uz"?"Soʻnggi xatolaringiz: "+x[1]+". Besh daqiqa mashq natija beradi.":"Твои последние промахи: "+x[1]+". Пять минут практики окупятся."}]);
+var X3={"Good morning":["Xayrli tong","Доброе утро"],"Good afternoon":["Xayrli kun","Добрый день"],"Evening":["Xayrli kech","Добрый вечер"],"Still up? Keep it short":["Hali uxlamadingizmi? Qisqa qiling","Ещё не спишь? Давай коротко"],
+"Start with one 25 minute session. That’s it. Momentum does the rest.":["Bitta 25 daqiqalik seansdan boshlang. Shu xolos, qolganini tezlik hal qiladi.","Начни с одной 25-минутной сессии. Всё. Дальше разгонишься."],
+"You’ve done enough today. Sleep is when your brain files the words.":["Bugunga yetarli. Miya soʻzlarni uyqu paytida joylashtiradi.","На сегодня хватит. Во сне мозг раскладывает слова по полочкам."],
+"You’re warmed up. Try a mini mock test and see where you stand.":["Isindingiz. Mini sinov testini sinab, qayerda turganingizni koʻring.","Ты размялся. Пройди мини-тест и узнай, где ты сейчас."],
+"Practise now":["Hozir mashq qilish","Потренироваться"],"Wind down":["Dam olish","Выдохнуть"],"Try a mock":["Sinov testi","Пробный тест"],
+"First session of the day done. Future you says thanks":["Kunning birinchi seansi tayyor. Kelajakdagi oʻzingiz rahmat aytadi","Первая сессия дня готова. Будущий ты скажет спасибо"],
+"Nothing here yet, which is a good sign 😄 Slip up on a question and I’ll keep it for you.":["Hozircha boʻsh, bu yaxshi belgi 😄 Savolda adashsangiz, men saqlab qoʻyaman.","Пока пусто — это хороший знак 😄 Ошибёшься в вопросе, и я сохраню её для тебя."]};
+Object.keys(X3).forEach(function(k){TR[k]=X3[k]});
+/* memory lab: spaced repetition for words and grammar */
+ET.grammar=["Grammar pattern","Say the whole sentence aloud and notice the form. Patterns stick when you hear and say them, not only when you read them."];
+var INT=[1,2,4,8,16,32],MV={m:"home"},AWX={};
+var PACK=[["mitigate","to make something less severe","Planting trees can mitigate the effects of climate change.","yumshatmoq","смягчать"],["resilient","able to recover quickly after difficulty","Resilient students bounce back after a bad test.","bardoshli","жизнестойкий"],["sustainable","able to continue without harming the future","We need sustainable ways to produce energy.","barqaror","устойчивый"],["consequence","a result of an action","Skipping sleep has serious consequences for memory.","oqibat","последствие"],["substantial","large in amount or importance","There was a substantial rise in online learning.","sezilarli","значительный"],["inevitable","impossible to avoid","Mistakes are inevitable when you learn a language.","muqarrar","неизбежный"],["contribute","to help cause or achieve something","Regular review contributes to long-term memory.","hissa qoʻshmoq","способствовать"],["fluctuate","to go up and down","Prices fluctuate during the year.","tebranmoq","колебаться"],["eliminate","to completely remove","Some schools want to eliminate homework.","bartaraf etmoq","устранять"],["enhance","to improve the quality of something","Music can enhance concentration.","oshirmoq","улучшать"],["crucial","extremely important","Sleep is crucial for learning.","hal qiluvchi","решающий"],["adequate","enough in quantity or quality","Many students do not get adequate sleep.","yetarli","достаточный"],["distract","to take attention away","Notifications distract students from their work.","chalgʻitmoq","отвлекать"],["commit","to promise to give time or effort","She committed to studying every morning.","oʻzini bagʻishlamoq","посвятить себя"],["perspective","a way of thinking about something","Travelling gives you a new perspective.","nuqtai nazar","точка зрения"],["tackle","to deal with a problem","Schools must tackle the problem of phone addiction.","hal qilmoq","решать"],["advocate","to publicly support an idea","Many teachers advocate shorter lessons.","targʻib qilmoq","выступать за"],["trend","a general direction of change","There is a growing trend towards online study.","tendensiya","тенденция"],["outweigh","to be greater in importance than","The benefits of exercise outweigh the costs.","ustun kelmoq","перевешивать"],["pursue","to follow a goal over time","He pursued a career in medicine.","intilmoq","стремиться к"],["whereas","used to compare two different things","Some students prefer lectures, whereas others prefer discussion.","esa","тогда как"],["nevertheless","despite that","The exam was hard; nevertheless, she passed.","shunga qaramay","тем не менее"],["make progress","to improve step by step","I am making progress in my speaking.","oldinga siljimoq","делать успехи"],["take into account","to consider something","Teachers should take students’ stress into account.","hisobga olmoq","принимать во внимание"]];
+var GPACK=[["Second conditional","If I ____ more time, I would study every day.",["have","had","will have"],1,"Second conditional (imaginary): if + past simple, would + verb."],["First conditional","If it rains tomorrow, we ____ at home.",["stay","will stay","would stay"],1,"First conditional (real future): if + present simple, will + verb."],["Passive voice","The results ____ yesterday.",["announced","were announced","have announced"],1,"Past passive: was/were + past participle."],["Present perfect","I ____ English for five years.",["study","am studying","have studied"],2,"Use present perfect with for/since for something that started in the past and continues."],["Relative clause","The student ____ won the prize is my friend.",["who","which","whose"],0,"Use who for people as the subject of the clause."],["Comparatives","Online lessons are ____ than classroom lessons for some people.",["more convenient","most convenient","convenienter"],0,"Long adjectives: more + adjective + than."],["Gerund after avoid","She avoided ____ the question.",["to answer","answering","answer"],1,"Avoid, enjoy, suggest, finish + verb-ing."],["Article a/an","She is studying at ____ university in London.",["a","an","the"],0,"Use a before a consonant sound: university starts with /j/."],["Subject-verb agreement","The number of students ____ increasing.",["are","is","were"],1,"The number of + plural noun takes a singular verb."],["Inversion","Not only ____ the exam, but she also got a top score.",["she passed","did she pass","she did pass"],1,"After Not only at the start, invert: did + subject + verb."],["Preposition","I am interested ____ science.",["on","in","at"],1,"Interested in. Learn adjectives together with their prepositions."],["Wish","I wish I ____ more vocabulary.",["know","knew","will know"],1,"Wish + past simple for a present wish."]];
+function dn(){var d=new Date();return Math.floor((d.getTime()-d.getTimezoneOffset()*6e4)/864e5)}
+function dueCount(){var d=dn();return(S.words||[]).filter(function(c){return c.due<=d}).length}
+function newToday(){return S.nd&&S.nd.d===today()?S.nd.n:0}
+function lev(a,b){var m=[],i,j;for(i=0;i<=a.length;i++)m[i]=[i];for(j=1;j<=b.length;j++)m[0][j]=j;for(i=1;i<=a.length;i++)for(j=1;j<=b.length;j++)m[i][j]=Math.min(m[i-1][j]+1,m[i][j-1]+1,m[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return m[a.length][b.length]}
+function l1(c){return LANG==="uz"?c.uz:LANG==="ru"?c.ru:""}
+function badge(){if(!NB.memory)return;var n=dueCount(),x=NB.memory.querySelector(".bd");if(n>0){if(!x){x=document.createElement("span");x.className="bd";NB.memory.appendChild(x)}x.textContent=n}else if(x)x.remove()}
+function learnNew(){S.words=S.words||[];S.pv=S.pv||0;S.pg=S.pg||0;var add=[],d=dn(),i;
+for(i=0;i<4&&S.pv<PACK.length;i++,S.pv++){var p=PACK[S.pv];add.push({id:Date.now()+i,k:"v",w:p[0],m:p[1],ex:p[2],uz:p[3],ru:p[4],hook:"",box:0,due:d,lapses:0,seen:0,ok:0})}
+if(S.pg<GPACK.length){var g=GPACK[S.pg++];add.push({id:Date.now()+9,k:"g",w:g[0],q:g[1],o:g[2],a:g[3],m:g[4],box:0,due:d,lapses:0,seen:0,ok:0})}
+if(!add.length){toast("You’ve met every starter card. Add your own words below 🙌");return}
+S.words=S.words.concat(add);S.nd={d:today(),n:newToday()+add.length};save();MV={m:"meet",meet:add};render();renderMem()}
+function startReview(){var d=dn(),q=(S.words||[]).filter(function(c){return c.due<=d}).sort(function(a,b){return a.box-b.box}).slice(0,20);if(!q.length)return;MV={m:"review",q:q,i:0,ok:0};renderMem()}
+function gradeCard(c,r){var d=dn();c.seen++;if(r==="forgot"){c.lapses++;c.box=0;c.due=d+1}else{c.ok++;if(r==="hard")c.due=d+Math.max(1,INT[c.box]>>1);else{c.box=Math.min(5,c.box+(r==="easy"?2:1));c.due=d+INT[c.box]}}
+if(r!=="forgot")MV.ok++;save();capXP("mem",2,30,null);badge()}
+function aiJSON(p){if(typeof claude==="undefined")return Promise.reject(new Error("noai"));return(smp?Promise.resolve(smp):claude.use("sample")).then(function(f){smp=f;if(!f)throw new Error("noai");return f(p,{cache:false})}).then(function(r){var t=r.text.replace(/```json|```/g,"").trim();return JSON.parse(t.slice(t.indexOf("{"),t.lastIndexOf("}")+1))})}
+function meetCard(c){var d=el("div","","card");d.style.padding="14px";var h=el("div","","row");h.style.cssText="justify-content:space-between";var w=el("b",c.w);w.style.fontSize="1.3rem";h.appendChild(w);if(c.k==="v")h.appendChild(el("button","🔊","chip",function(){say(c.w,.85)}));d.appendChild(h);
+if(c.k==="v"){d.appendChild(el("p",c.m,"sub"));if(c.ex)d.appendChild(el("p","“"+c.ex+"”","pass"));if(l1(c))d.appendChild(el("p","= "+l1(c),"sub"));if(c.hook)d.appendChild(el("p","💡 "+c.hook,"sub"))}
+else{d.appendChild(el("p",c.q.replace("____",c.o[c.a]),"pass"));d.appendChild(el("p",c.m,"sub"))}return d}
+function memMeet(b){var h=el("div","","card");h.appendChild(el("h2","Meet your new cards"));h.appendChild(el("p","Read each one, say it out loud once, then start. The first review is right away.","sub"));b.appendChild(h);MV.meet.forEach(function(c){b.appendChild(meetCard(c))});b.appendChild(el("button","Start review","btn",startReview))}
+function memHome(b){var ws=S.words||[],seen=0,ok=0,mas=0;ws.forEach(function(c){seen+=c.seen;ok+=c.ok;if(c.box>=4)mas++});var due=dueCount();
+var c=el("div","","card");c.appendChild(el("h2","Memory lab"));c.appendChild(el("p","Remembering is a skill. Short, spaced reviews make words and grammar actually stay.","sub"));
+var st=el("div","","stats");[[due,"due today"],[newToday()+"/5","new today"],[seen?Math.round(ok/seen*100)+"%":"–","retention"],[mas,"mastered"]].forEach(function(x){var d=el("div");d.appendChild(el("b",String(x[0])));d.appendChild(el("span",x[1]));st.appendChild(d)});st.style.gridTemplateColumns="repeat(4,1fr)";c.appendChild(st);
+var r=el("div","","row");r.style.marginTop="14px";var rb=el("button","Review now","btn",startReview);rb.disabled=!due;rb.style.opacity=due?1:.5;r.appendChild(rb);var nb=el("button","Learn today’s new cards","btn g",learnNew);nb.disabled=newToday()>=5;nb.style.opacity=nb.disabled?.5:1;r.appendChild(nb);c.appendChild(r);
+if(ws.length&&!due)c.appendChild(el("p","Nothing due. Come back tomorrow, your brain is digesting 😌","sub")).style.marginTop="12px";b.appendChild(c);
+var dt=document.createElement("details");dt.className="card";dt.innerHTML='<summary><b>Why do I forget?</b></summary><svg viewBox="0 0 320 150" style="width:100%;max-width:420px;display:block;margin:10px auto;color:var(--tx)"><path d="M20 20 C60 90 120 120 300 132" fill="none" stroke="#d93a40" stroke-width="3" stroke-dasharray="420" stroke-dashoffset="420" style="animation:draw 2s .2s forwards"/><path d="M20 20 Q40 60 60 62 L60 28 Q95 58 130 58 L130 28 Q180 52 220 46 L220 28 Q260 44 300 42" fill="none" stroke="#0a8a64" stroke-width="3" stroke-dasharray="560" stroke-dashoffset="560" style="animation:draw 3s .6s forwards"/><text x="22" y="146" font-size="9" fill="currentColor">day 0</text><text x="120" y="146" font-size="9" fill="currentColor">day 3</text><text x="285" y="146" font-size="9" fill="currentColor">day 14</text></svg><p class="sub">Red: no review, the word fades. Green: a quick review just before you forget keeps it.</p><p class="sub">Spacing: review right when you are about to forget.</p><p class="sub">Retrieval: type the answer from memory instead of rereading.</p><p class="sub">Sleep: your brain files new words overnight.</p>';b.appendChild(dt);
+var a=el("div","","card");a.appendChild(el("h2","Add your own word"));var iw=el("input","","ti"),im=el("input","","ti"),ie=el("input","","ti"),sx=el("p","","sub");
+[[iw,"Type a new word"],[im,"Meaning (simple English)"],[ie,"Example sentence with the word"]].forEach(function(x){x[0].placeholder=x[1];x[0].style.cssText="width:100%;margin-bottom:8px";a.appendChild(x[0])});a.appendChild(sx);
+var ra=el("div","","row");ra.appendChild(el("button","Fill with AI","chip",function(){var w=iw.value.trim();if(!w)return;sx.textContent="Asking AI…";
+aiJSON("Return ONLY JSON with keys meaning, example, uz, ru, hook for the English word or phrase \""+w+"\" for an IELTS student. meaning: simple English definition, max 12 words. example: one natural sentence that contains \""+w+"\" exactly. uz: Uzbek translation in Latin script. ru: Russian translation. hook: a vivid, funny memory trick, max 20 words.").then(function(j){im.value=j.meaning||"";ie.value=j.example||"";AWX={uz:j.uz,ru:j.ru,hook:j.hook};sx.textContent="Check it, edit if needed, then save."}).catch(function(){sx.textContent="AI isn’t available here. Type the meaning yourself, it works just as well."})}));
+ra.appendChild(el("button","Save word","btn",function(){var w=iw.value.trim(),m=im.value.trim();if(!w||!m){sx.textContent="Add the word and its meaning first.";return}S.words=S.words||[];S.words.push({id:Date.now(),k:"v",w:w,m:m,ex:ie.value.trim(),uz:AWX.uz||"",ru:AWX.ru||"",hook:AWX.hook||"",box:0,due:dn(),lapses:0,seen:0,ok:0});AWX={};save();toast("Saved. First review is waiting for you 🧠");render();renderMem()}));a.appendChild(ra);b.appendChild(a);
+if(ws.length){var L=el("div","","card");L.appendChild(el("h2","Your words"));ws.slice().reverse().slice(0,40).forEach(function(c){var r=el("div","","wrow"),t=el("div","","row");t.style.justifyContent="space-between";t.appendChild(el("b",(c.lapses>=3?"⚠️ ":"")+c.w));t.appendChild(el("span","●".repeat(c.box)+"○".repeat(5-c.box),"dots"));r.appendChild(t);
+if(c.hook)r.appendChild(el("div","💡 "+c.hook,"sub"));
+var x=el("div","","row");x.style.cssText="justify-content:flex-start;margin-top:6px";
+if(c.k==="v"&&c.lapses>=2&&!c.hook)x.appendChild(el("button","Memory hook ✨","chip",function(e){e.target.textContent="…";aiJSON("Return ONLY JSON {\"hook\":\"...\"}. Give a vivid memory trick (max 25 words) to remember that the English word \""+c.w+"\" means \""+c.m+"\". If possible link its sound to a Uzbek or Russian word.").then(function(j){c.hook=j.hook;save();renderMem()}).catch(function(){e.target.textContent="AI isn’t available here"})}));
+x.appendChild(el("button","✕","skip",function(){S.words=S.words.filter(function(y){return y.id!==c.id});save();render();renderMem()}));r.appendChild(x);L.appendChild(r)});b.appendChild(L)}}
+function memReview(b){var c=MV.q[MV.i];if(!c){memFinish();return}
+var card=el("div","","card");card.style.textAlign="center";var bar=el("div","","xp"),bi=el("i");bi.style.width=(MV.i/MV.q.length*100)+"%";bar.appendChild(bi);card.appendChild(bar);card.appendChild(el("div",(MV.i+1)+" / "+MV.q.length,"sub"));
+var t0=Date.now(),done=false,hinted=false,fb=el("div","","fb");fb.hidden=true;fb.style.textAlign="left";
+function end(r){if(done)return;done=true;gradeCard(c,r);card.classList.add(r==="forgot"?"badglow":r==="hard"?"hardglow":"okglow");if(r==="easy")burst(null,"✨");fb.hidden=false;
+fb.appendChild(el("b",r==="forgot"?"Not this time. It will come back tomorrow.":r==="hard"?"Almost! Watch the spelling.":"Yes! That one’s yours now."));
+fb.appendChild(meetCard(c));var n=el("button","Next","btn",function(){MV.i++;if(MV.i>=MV.q.length)memFinish();else renderMem()});n.style.marginTop="10px";fb.appendChild(n);n.focus()}
+if(c.k==="g"){card.appendChild(el("p",c.q,"pass")).style.cssText="font-size:1.1rem;font-weight:700;text-align:left;margin:10px 0";var bs=[];
+c.o.forEach(function(o,k){var x=el("button",o,"opt",function(){if(done)return;var ok=k===c.a;x.classList.add(ok?"ok":"no");if(!ok){bs[c.a].classList.add("ok");logMis("Grammar",{q:c.q,t:c.o[c.a],w:c.m,e:"grammar"},o)}end(ok?"good":"forgot")});bs.push(x);card.appendChild(x)})}
+else{var useC=c.box>=2&&c.ex&&c.ex.toLowerCase().indexOf(c.w.toLowerCase())>=0,re=new RegExp(c.w.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"i");
+card.appendChild(el("p",useC?c.ex.replace(re,"_____"):"Which word means: “"+c.m+"”?","pass")).style.cssText="font-size:1.1rem;font-weight:700;text-align:left;margin:10px 0";
+if(useC)card.appendChild(el("p",c.m,"sub")).style.textAlign="left";
+var inp=el("input","","ti");inp.placeholder="Type the word";inp.autocomplete="off";inp.autocapitalize="off";inp.spellcheck=false;inp.style.cssText="width:100%;margin:8px 0;text-align:center;font-size:1.2rem";
+function chk(){var v=inp.value.trim().toLowerCase(),w=c.w.toLowerCase();if(!v||done)return;end(v===w?(hinted?"hard":Date.now()-t0<6000?"easy":"good"):(w.length>3&&lev(v,w)<=1)?"hard":"forgot")}
+inp.onkeydown=function(e){if(e.key==="Enter")chk()};card.appendChild(inp);var r=el("div","","row");r.appendChild(el("button","Check","btn",chk));
+r.appendChild(el("button","Hint","chip",function(){hinted=true;inp.placeholder=c.w[0]+" "+c.w.slice(1).replace(/[^ ]/g,"_ ").trim()}));r.appendChild(el("button","I don’t remember","chip",function(){end("forgot")}));card.appendChild(r);setTimeout(function(){inp.focus()},50)}
+card.appendChild(fb);b.appendChild(card);b.appendChild(el("button","Quit","skip",function(){MV={m:"home"};renderMem()}))}
+function memFinish(){touchStreak();addXP(10,null);burst(null,"🧠");MV.m="done";renderMem()}
+function memDone(b){var d=dn(),tom=(S.words||[]).filter(function(c){return c.due<=d+1}).length,c=el("div","","card");c.appendChild(el("h2","Session done"));c.appendChild(el("p",MV.ok+" of "+MV.q.length+" remembered. Tomorrow: "+tom+" cards.","pass"));c.appendChild(el("button","Back to Memory lab","btn",function(){MV={m:"home"};renderMem()}));b.appendChild(c)}
+function renderMem(){var b=$("memx");if(!b)return;b.innerHTML="";({home:memHome,meet:memMeet,review:memReview,done:memDone})[MV.m](b)}
+var _ms=misSum;misSum=function(){var w=(S.words||[]).filter(function(c){return c.lapses>=2}).map(function(c){return c.w}).slice(0,5);return _ms()+(w.length?"Words the student keeps forgetting: "+w.join(", ")+".\n":"")};
+PAT.push([/^(\d+) of (\d+) remembered\. Tomorrow: (\d+) cards\.$/,function(x){return LANG==="uz"?x[2]+" tadan "+x[1]+" tasi esda qoldi. Ertaga: "+x[3]+" ta karta.":"Запомнено "+x[1]+" из "+x[2]+". Завтра: "+x[3]+" карточек."}],
+[/^You have (\d+) cards waiting\. Two minutes now beats an hour of cramming later\.$/,function(x){return LANG==="uz"?"Sizni "+x[1]+" ta karta kutmoqda. Hozirgi ikki daqiqa keyingi bir soatlik yodlashdan yaxshi.":"Тебя ждут карточек: "+x[1]+". Две минуты сейчас лучше часа зубрёжки потом."}]);
+var X4={"Memory":["Xotira","Память"],"Memory lab":["Xotira laboratoriyasi","Лаборатория памяти"],"Remembering is a skill. Short, spaced reviews make words and grammar actually stay.":["Eslab qolish – bu koʻnikma. Qisqa va oraliqli takrorlash soʻz va grammatikani haqiqatan saqlaydi.","Запоминание — это навык. Короткие повторения с интервалами помогают словам и грамматике остаться в голове."],
+"due today":["bugun takrorlash","на сегодня"],"new today":["bugungi yangi","новых сегодня"],"retention":["esda qolish","запоминание"],"mastered":["oʻzlashtirilgan","выучено"],"Review now":["Hozir takrorlash","Повторить сейчас"],"Learn today’s new cards":["Bugungi yangi kartalar","Новые карточки на сегодня"],
+"Nothing due. Come back tomorrow, your brain is digesting 😌":["Hozircha hammasi tayyor. Ertaga qaytib keling, miyangiz hazm qilyapti 😌","Пока ничего. Возвращайся завтра, мозг переваривает 😌"],"Why do I forget?":["Nega unutaman?","Почему я забываю?"],
+"Red: no review, the word fades. Green: a quick review just before you forget keeps it.":["Qizil: takrorlamasangiz, soʻz unutiladi. Yashil: unutishdan oldingi qisqa takrorlash uni saqlaydi.","Красный: без повторения слово исчезает. Зелёный: быстрое повторение перед забыванием сохраняет его."],
+"Spacing: review right when you are about to forget.":["Oraliq: unutish arafasida takrorlang.","Интервалы: повторяй, когда вот-вот забудешь."],"Retrieval: type the answer from memory instead of rereading.":["Eslash: qayta oʻqish oʻrniga javobni xotiradan yozing.","Вспоминание: печатай ответ по памяти вместо перечитывания."],"Sleep: your brain files new words overnight.":["Uyqu: miya yangi soʻzlarni tunda joylashtiradi.","Сон: ночью мозг раскладывает новые слова."],
+"Add your own word":["Oʻz soʻzingizni qoʻshing","Добавь своё слово"],"Type a new word":["Yangi soʻz yozing","Введи новое слово"],"Fill with AI":["AI bilan toʻldirish","Заполнить с AI"],"Save word":["Soʻzni saqlash","Сохранить слово"],"Your words":["Soʻzlaringiz","Твои слова"],"Meet your new cards":["Yangi kartalar bilan tanishing","Знакомься с новыми карточками"],"Start review":["Takrorlashni boshlash","Начать повторение"],
+"Type the word":["Soʻzni yozing","Напиши слово"],"Check":["Tekshirish","Проверить"],"Hint":["Maslahat","Подсказка"],"I don’t remember":["Esimda yoʻq","Не помню"],"Next":["Keyingisi","Дальше"],"Quit":["Chiqish","Выйти"],"Almost! Watch the spelling.":["Deyarli! Imloga eʼtibor bering.","Почти! Следи за написанием."],"Yes! That one’s yours now.":["Ha! Bu endi sizniki.","Да! Теперь оно твоё."],"Not this time. It will come back tomorrow.":["Bu safar yoʻq. Ertaga yana uchrashadi.","В этот раз нет. Завтра вернётся."],"Session done":["Seans tugadi","Сессия завершена"],"Memory hook":["Esda qolish usuli","Мнемоника"],"Back to Memory lab":["Xotira laboratoriyasiga qaytish","Назад в лабораторию памяти"],"Review now":["Hozir takrorlash","Повторить сейчас"]};
+Object.keys(X4).forEach(function(k){TR[k]=X4[k]});
+/* stronger AI assistant */
+SYS.coach+=" Be specific and warm. Connect advice to the student's mistake types when they are in the context. Use short bullet points only when listing steps.";
+SYS.tutor="You are a patient IELTS tutor. The context lists the student's recent mistakes. First give a short hint and ask the student to try again; reveal the full explanation only if they ask or answer wrongly again. Name the mistake type (distractor, True/False/Not Given, format, grammar) and give one tip to avoid it next time. Max 120 words.";
+SYS.writing="You are a strict but kind IELTS examiner. The message starts with [Writing Task N, words]. Score with the four official criteria (Task Achievement or Response, Coherence and Cohesion, Lexical Resource, Grammatical Range and Accuracy). Reply in this order: 1) Estimated band as a range like 6.0-6.5 with one line why; 2) each criterion with a band and one concrete comment; 3) Mistakes to fix: quote 3 exact phrases from the student's text, each with a correction and the error type; 4) one stronger rewrite of a weak sentence; 5) one goal for the next essay. If under the minimum word count, say it lowers Task Achievement. Max 260 words. Never invent text the student did not write. Remind them the band is only an estimate.";
+SYS.speaking="You are an IELTS speaking examiner. Ask ONE question at a time. If the message starts with [Part 2 answer], judge Fluency, Vocabulary, Grammar and (text only) Pronunciation clues, give an estimated band range, 2 specific fixes, one better sentence, then ask one Part 3 follow-up question. Otherwise: after each answer give a 1 to 2 sentence tip and rough band, then ask the next question. If the student says to start, ask the first Part 1 question.";
+var X={"Learn":["Oʻrganish","Учёба"],"IELTS practice":["IELTS mashq","Практика IELTS"],"Pick a skill. Wrong answers are explained and saved in your notebook.":["Koʻnikmani tanlang. Xato javoblar tushuntiriladi va daftaringizga saqlanadi.","Выбери навык. Ошибки объясняются и сохраняются в тетради."],"Explain with AI":["AI bilan tushuntirish","Объяснить с AI"],"Correct!":["Toʻgʻri!","Верно!"],"Not quite":["Unchalik emas","Не совсем"],"Tutor":["Repetitor","Репетитор"],"Mistake notebook":["Xatolar daftari","Тетрадь ошибок"],"Try again":["Qayta urinish","Попробовать снова"],"Show transcript":["Matnni koʻrsatish","Показать текст"],"Clear notebook":["Daftarni tozalash","Очистить тетрадь"]};
+Object.keys(X).forEach(function(k){TR[k]=X[k]});
+
+/* misc */
+function theme(){var r=document.documentElement;var d=r.dataset.theme==="dark"||(!r.dataset.theme&&matchMedia("(prefers-color-scheme:dark)").matches);r.dataset.theme=d?"light":"dark"}
+function joinNow(){var v=$("nm").value.trim();if(!v){$("nm").focus();return}S.name=v;save();$("join").classList.add("off");render();burst(null,"🚀")}
+load();if(S.planDay!==today()){S.plan={};S.paid={};S.planDay=today()}var y0=ld(new Date(Date.now()-864e5));if(S.last&&S.last!==today()&&S.last!==y0)S.streak=0;
+if(S.name||S.guest)$("join").classList.add("off");
+setDur(S.dur||25);drawTasks();nextQ();nextW();render();drawWins();evUI();tick();setInterval(tick,1000);buildLearn();renderMem();initLang();
+</script>
+<script>if('serviceWorker' in navigator&&location.protocol!=='file:')addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})</script>
+</body>
+</html>
