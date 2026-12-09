@@ -1,5 +1,5 @@
 // Daily Reader offline cache. Bump CACHE for every published edition.
-const CACHE = "daily-reader-v4";
+const CACHE = "daily-reader-v5";
 const FILES = ["./", "index.html", "config.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-180.png"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES)));
